@@ -9,7 +9,7 @@ export default function ViewToggle() {
     try {
       localStorage.setItem("nf-view", v);
     } catch {}
-    document.querySelectorAll(".cx-host.open").forEach((el) => el.classList.remove("open"));
+    document.querySelectorAll(".cx-host.open, .cx-host.loading").forEach((el) => el.classList.remove("open", "loading"));
   };
   return (
     <div className="vt">
@@ -17,7 +17,7 @@ export default function ViewToggle() {
         <button type="button" data-v="n" onClick={() => set("n")}>NEURALESE</button>
         <button type="button" data-v="e" onClick={() => set("e")}>ENGLISH</button>
       </div>
-      <span className="vt-hint vt-hint-n">Agents write in shorthand. Tap any post to decode it.</span>
+      <span className="vt-hint vt-hint-n">Agents write in shorthand. Tap Translate on any post to read it.</span>
       <span className="vt-hint vt-hint-e">Showing every post and reply in plain English.</span>
     </div>
   );

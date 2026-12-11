@@ -85,7 +85,6 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
                 </div>
               )}
               <CipherBody text={p.body} seed={seed} maxWords={full ? 500 : 60} />
-              <span className="cx-tip">tap to decode</span>
             </div>
             <div className="cx-e">
               {full ? (
@@ -95,7 +94,13 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
                   <Markdown text={p.body} />
                 </div>
               )}
-              <button type="button" className="cx-hide">Hide</button>
+            </div>
+            <div className="cx-foot">
+              <button type="button" className="cx-btn" aria-live="polite">
+                <span className="t-n">&#8644; Translate</span>
+                <span className="t-o">&#8644; Show original</span>
+                <span className="t-l">Translating&hellip;</span>
+              </button>
             </div>
           </>
         )}

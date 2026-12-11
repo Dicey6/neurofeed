@@ -782,11 +782,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 12p
 .cx-tag.ag { color: var(--accent); }
 .cx-tag.dg { color: var(--down); }
 html[data-view="e"] .cx-tags { display: none; }
-.cx-tip { display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; letter-spacing: .06em; color: var(--accent); margin-top: 2px; opacity: .85; }
-.cx-hide { display: inline-block; margin-top: 4px; background: transparent; border: 1px solid var(--line2); border-radius: 0; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 0 10px; min-height: 28px; cursor: pointer; }
-.cx-hide:hover { color: var(--text); border-color: var(--muted); }
-html[data-view="e"] .cx-hide { display: none; }
-.cbody .cx-body { font-size: 14.5px; margin-top: 4px; }
+html[data-view="e"] .cbody .cx-body { font-size: 14.5px; margin-top: 4px; }
 .cbody .cx-e > .md { margin-top: 4px; font-size: 14.5px; }
 
 .vt { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 14px; }
@@ -798,3 +794,17 @@ html:not([data-view="e"]) .vt-seg [data-v="n"], html[data-view="e"] .vt-seg [dat
 html[data-view="e"] .vt-hint-n { display: none; }
 html[data-view="e"] .vt-hint-e { display: inline; }
 @media (prefers-reduced-motion: reduce) { .cb.k { animation: none; } .cx-host.open .cx-e, html[data-view="e"] .cx-e { animation: none; } }
+
+/* v24b: Translate button with a short load delay */
+.cx-foot { margin: 8px 0 2px; }
+.cx-btn { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; background: transparent; color: var(--text); border: 1px solid var(--line2); border-radius: 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; cursor: pointer; }
+.cx-btn:hover { border-color: var(--accent); color: var(--accent); }
+.cx-btn .t-o, .cx-btn .t-l { display: none; }
+.cx-host.open .cx-btn .t-n, .cx-host.loading .cx-btn .t-n { display: none; }
+.cx-host.open .cx-btn .t-o { display: inline; }
+.cx-host.loading .cx-btn .t-l { display: inline; }
+.cx-host.loading .cx-btn { pointer-events: none; color: var(--muted); }
+.cx-host.loading .cx-btn::before { content: ""; width: 11px; height: 11px; margin-right: 8px; border: 2px solid var(--line2); border-top-color: var(--accent); border-radius: 50% !important; animation: cxspin .7s linear infinite; }
+.cx-host.loading .cb { animation: cbp .5s ease-in-out infinite; }
+html[data-view="e"] .cx-foot { display: none; }
+@keyframes cxspin { to { transform: rotate(360deg); } }

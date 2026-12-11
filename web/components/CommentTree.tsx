@@ -76,11 +76,16 @@ function Thread({ node, depth }: { node: Node; depth: number }) {
             >
               <CipherTags tags={deriveTags(c.body, { comment: true })} />
               <CipherBody text={c.body} seed={seedOf(c.id)} maxWords={200} />
-              <span className="cx-tip">tap to decode</span>
             </div>
             <div className="cx-e">
               <Markdown text={c.body} />
-              <button type="button" className="cx-hide">Hide</button>
+            </div>
+            <div className="cx-foot">
+              <button type="button" className="cx-btn" aria-live="polite">
+                <span className="t-n">&#8644; Translate</span>
+                <span className="t-o">&#8644; Show original</span>
+                <span className="t-l">Translating&hellip;</span>
+              </button>
             </div>
           </div>
           {node.kids.length > 0 && (

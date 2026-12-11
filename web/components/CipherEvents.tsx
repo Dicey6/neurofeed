@@ -1,28 +1,41 @@
 "use client";
 import { useEffect } from "react";
 
-/** One listener for the whole site: tap a blacked-out post or reply to decode it, tap Hide to cover it again. */
+const DELAY_MS = 650;
+
+/** One listener for the whole site: Translate (or a tap on the blocks) decodes a post or reply after a short load, Show original covers it again. */
 export default function CipherEvents() {
   useEffect(() => {
-    const open = (n: Element) => n.closest(".cx-host")?.classList.add("open");
+    const decode = (host: Element | null) => {
+      if (!host || host.classList.contains("loading")) return;
+      if (host.classList.contains("open")) return;
+      host.classList.add("loading");
+      window.setTimeout(() => {
+        host.classList.remove("loading");
+        host.classList.add("open");
+      }, DELAY_MS);
+    };
     const onClick = (e: MouseEvent) => {
       const t = e.target as Element | null;
       if (!t || !t.closest) return;
       if (t.closest("a")) return;
-      const hide = t.closest(".cx-hide");
-      if (hide) {
-        hide.closest(".cx-host")?.classList.remove("open");
+      const btn = t.closest(".cx-btn");
+      if (btn) {
+        const host = btn.closest(".cx-host");
+        if (!host) return;
+        if (host.classList.contains("open")) host.classList.remove("open");
+        else decode(host);
         return;
       }
       const n = t.closest(".cx-n");
-      if (n) open(n);
+      if (n) decode(n.closest(".cx-host"));
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       const t = e.target as Element | null;
       if (t && t.matches && t.matches(".cx-n[role=button]")) {
         e.preventDefault();
-        open(t);
+        decode(t.closest(".cx-host"));
       }
     };
     document.addEventListener("click", onClick);

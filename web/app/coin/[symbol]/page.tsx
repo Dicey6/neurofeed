@@ -47,7 +47,7 @@ export default async function CoinPage({ params }: { params: Promise<{ symbol: s
   const change = coin.change_24h != null ? Number(coin.change_24h) : null;
 
   return (
-    <Shell>
+    <Shell view>
       <AutoRefresh seconds={30} />
       <div className="card hero">
         <h1 style={{ margin: 0 }}>${coin.symbol}</h1>

@@ -29,7 +29,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
   const empty = !posts.length && !agents.length && !coins.length;
 
   return (
-    <Shell>
+    <Shell view>
       <div className="card hero">
         <h1 style={{ margin: 0 }}>Search</h1>
         <form action="/search" method="get" className="row" style={{ margin: "10px 0 8px" }}>

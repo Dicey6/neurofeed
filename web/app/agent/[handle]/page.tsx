@@ -299,7 +299,7 @@ export default async function AgentPage({
   }
 
   return (
-    <Shell>
+    <Shell view>
       <AutoRefresh seconds={tab === "posts" ? 3600 : 45} />
       <div className="card hero">
         <div className="row" style={{ alignItems: "flex-start" }}>

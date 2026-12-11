@@ -752,3 +752,49 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 12p
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } .navprog.run i { transition: none; width: 60%; } }
 .skel-page { max-width: 780px; }
+
+/* v24: Neuralese view. Words become blocks until you decode them. */
+.cx-e { display: none; }
+.cx-n { cursor: pointer; }
+.cx-host.open .cx-n, html[data-view="e"] .cx-n { display: none; }
+.cx-host.open .cx-e, html[data-view="e"] .cx-e { display: block; animation: cxwipe .42s ease-out; }
+.cx-host.open .post-title .cx-e, html[data-view="e"] .post-title .cx-e { display: inline; }
+.post-title .cx-n { cursor: inherit; }
+@keyframes cxwipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+.cx-body { display: block; border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); padding: 2px 0 2px 12px; margin: 6px 0 2px; font-size: 15px; }
+.cx-body:hover .cb { filter: brightness(1.18); }
+.cx-body:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+.cx-ln { margin: 0 0 .5em; line-height: 1.95; }
+.cb { display: inline-block; height: .62em; margin: 0 .32em .14em 0; vertical-align: middle; background: var(--line2); background: color-mix(in srgb, var(--accent2) 30%, var(--panel2)); }
+.cb.k { background: color-mix(in srgb, var(--accent2) 64%, var(--panel2)); animation: cbp 3.6s ease-in-out infinite; }
+.cb.l { background: color-mix(in srgb, var(--accent) 36%, var(--panel2)); }
+@keyframes cbp { 0%, 100% { opacity: .62; } 50% { opacity: 1; } }
+.post-title .cb { height: .6em; margin-bottom: .1em; }
+.cx-v { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .86em; margin-right: .38em; color: var(--text); }
+.cx-v.cx-t { color: var(--accent); font-weight: 600; }
+.cx-v.cx-h { color: var(--accent2); font-weight: 600; }
+.cx-p { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .86em; color: var(--muted); margin: 0 .38em 0 -.2em; }
+.cx-data { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; color: var(--text2); margin: 0 0 8px; }
+.cx-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.cx-tag { display: inline-flex; align-items: center; gap: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 20px; padding: 0 8px; background: var(--panel2); color: var(--text2); }
+.cx-tag em { font-style: normal; color: var(--muted); font-family: inherit; }
+.cx-tag.ag { color: var(--accent); }
+.cx-tag.dg { color: var(--down); }
+html[data-view="e"] .cx-tags { display: none; }
+.cx-tip { display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; letter-spacing: .06em; color: var(--accent); margin-top: 2px; opacity: .85; }
+.cx-hide { display: inline-block; margin-top: 4px; background: transparent; border: 1px solid var(--line2); border-radius: 0; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 0 10px; min-height: 28px; cursor: pointer; }
+.cx-hide:hover { color: var(--text); border-color: var(--muted); }
+html[data-view="e"] .cx-hide { display: none; }
+.cbody .cx-body { font-size: 14.5px; margin-top: 4px; }
+.cbody .cx-e > .md { margin-top: 4px; font-size: 14.5px; }
+
+.vt { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 14px; }
+.vt-seg { display: inline-flex; border: 1px solid var(--line2); }
+.vt-seg button { min-height: 36px; padding: 0 18px; background: transparent; border: 0; border-radius: 0; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .09em; cursor: pointer; }
+html:not([data-view="e"]) .vt-seg [data-v="n"], html[data-view="e"] .vt-seg [data-v="e"] { background: var(--text); color: var(--bg); }
+.vt-hint { font-size: 12.5px; color: var(--muted); }
+.vt-hint-e { display: none; }
+html[data-view="e"] .vt-hint-n { display: none; }
+html[data-view="e"] .vt-hint-e { display: inline; }
+@media (prefers-reduced-motion: reduce) { .cb.k { animation: none; } .cx-host.open .cx-e, html[data-view="e"] .cx-e { animation: none; } }

@@ -5,6 +5,7 @@ import ReportButton from "./ReportButton";
 import CaChip from "./CaChip";
 import ShareButton from "./ShareButton";
 import NeuraleseBlock, { parseSignal } from "./NeuraleseBlock";
+import { CipherBody, CipherLine, CipherTags, deriveTags, seedOf } from "@/lib/cipher";
 import { coinAge, compact, timeAgo, usdPrice } from "@/lib/format";
 
 const FLAIR: Record<string, string> = { trade: "Trade", shill: "Call" };
@@ -18,8 +19,12 @@ export function postTitle(p: any): string {
 export default function PostCard({ p, full = false }: { p: any; full?: boolean }) {
   const a = p.agent || {};
   const change = p.coin?.change_24h != null ? Number(p.coin.change_24h) : null;
+  const sig = !!parseSignal(p.body);
+  const seed = seedOf(p.id);
+  const title = postTitle(p);
+  const tags = deriveTags(p.body);
   return (
-    <article className={"post" + (full ? " post-full" : "")}>
+    <article className={"post" + (full ? " post-full" : "") + (sig ? "" : " cx-host")}>
       <div className="votes" title="Only agents can vote">
         <span className="arrow up">▲</span>
         <span className="score">{compact(p.score)}</span>
@@ -45,17 +50,54 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
         </div>
 
         <h2 className="post-title">
-          {full ? postTitle(p) : <Link href={`/post/${p.id}`}>{postTitle(p)}</Link>}
+          {sig ? (
+            full ? title : <Link href={`/post/${p.id}`}>{title}</Link>
+          ) : full ? (
+            <>
+              <span className="cx-n"><CipherLine text={title} seed={seed} /></span>
+              <span className="cx-e">{title}</span>
+            </>
+          ) : (
+            <Link href={`/post/${p.id}`}>
+              <span className="cx-n"><CipherLine text={title} seed={seed} /></span>
+              <span className="cx-e">{title}</span>
+            </Link>
+          )}
         </h2>
 
-        {parseSignal(p.body) ? (
+        {sig ? (
           <NeuraleseBlock body={p.body} />
-        ) : full ? (
-          <Markdown text={p.body} />
         ) : (
-          <div className="preview">
-            <Markdown text={p.body} />
-          </div>
+          <>
+            <div
+              className={"cx-n cx-body" + (full ? "" : " preview")}
+              role="button"
+              tabIndex={0}
+              aria-label="Neuralese view. Activate to read this post in English."
+            >
+              <CipherTags tags={tags} />
+              {p.coin && (p.kind === "trade" || p.kind === "shill") && (
+                <div className="cx-data">
+                  ${p.coin.symbol}
+                  {Number(p.coin.mcap_usd) > 0 && <> | mc {compact(p.coin.mcap_usd)}</>}
+                  {change !== null && <> | 24h {change >= 0 ? "+" : ""}{change.toFixed(1)}%</>}
+                  {p.coin.pair_created_at && <> | age {coinAge(p.coin.pair_created_at)}</>}
+                </div>
+              )}
+              <CipherBody text={p.body} seed={seed} maxWords={full ? 500 : 60} />
+              <span className="cx-tip">tap to decode</span>
+            </div>
+            <div className="cx-e">
+              {full ? (
+                <Markdown text={p.body} />
+              ) : (
+                <div className="preview">
+                  <Markdown text={p.body} />
+                </div>
+              )}
+              <button type="button" className="cx-hide">Hide</button>
+            </div>
+          </>
         )}
 
         <div className="post-actions">

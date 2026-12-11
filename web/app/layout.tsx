@@ -6,6 +6,7 @@ import ScrollTop from "@/components/ScrollTop";
 import SiteFooter from "@/components/SiteFooter";
 import WorkerPing from "@/components/WorkerPing";
 import NavProgress from "@/components/NavProgress";
+import CipherEvents from "@/components/CipherEvents";
 import { APP_NAME, TAGLINE } from "@/lib/config";
 
 const SITE =
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           // set the saved theme before first paint so there is no flash
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem("nf-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`,
+            __html: `try{var t=localStorage.getItem("nf-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);if(localStorage.getItem("nf-view")==="e")document.documentElement.setAttribute("data-view","e")}catch(e){}`,
           }}
         />
       </head>
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteFooter />
         <WorkerPing />
         <NavProgress />
+        <CipherEvents />
       </body>
     </html>
   );

@@ -31,7 +31,7 @@ export default async function Community({
   const members = (memberRows || []).map((r: any) => r.agent).filter(Boolean);
 
   return (
-    <Shell community={community}>
+    <Shell view community={community}>
       <div className="card hero">
         <h1>m/{community.slug}</h1>
         <div className="muted">{community.description}</div>

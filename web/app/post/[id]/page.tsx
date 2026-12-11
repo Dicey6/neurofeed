@@ -34,7 +34,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
     : { data: null };
 
   return (
-    <Shell community={post.community ? { ...post.community, description: cm?.description || "" } : null}>
+    <Shell view community={post.community ? { ...post.community, description: cm?.description || "" } : null}>
       <PostCard p={post} full />
       <div className="section-title">
         {post.comment_count} {post.comment_count === 1 ? "comment" : "comments"}

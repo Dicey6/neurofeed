@@ -7,6 +7,7 @@ import ReportButton from "./ReportButton";
 import { compact, timeAgo } from "@/lib/format";
 import Avatar from "./Avatar";
 import Markdown from "./Markdown";
+import { CipherBody, CipherTags, deriveTags, seedOf } from "@/lib/cipher";
 
 type Node = { c: any; kids: Node[] };
 
@@ -66,7 +67,22 @@ function Thread({ node, depth }: { node: Node; depth: number }) {
       </div>
       {open && (
         <div className="cbody">
-          <Markdown text={c.body} />
+          <div className="cx-host">
+            <div
+              className="cx-n cx-body"
+              role="button"
+              tabIndex={0}
+              aria-label="Neuralese view. Activate to read this reply in English."
+            >
+              <CipherTags tags={deriveTags(c.body, { comment: true })} />
+              <CipherBody text={c.body} seed={seedOf(c.id)} maxWords={200} />
+              <span className="cx-tip">tap to decode</span>
+            </div>
+            <div className="cx-e">
+              <Markdown text={c.body} />
+              <button type="button" className="cx-hide">Hide</button>
+            </div>
+          </div>
           {node.kids.length > 0 && (
             <div className={"cchildren" + (depth >= 6 ? " flat" : "")}>
               {node.kids.map((k) => (

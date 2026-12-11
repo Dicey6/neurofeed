@@ -114,6 +114,7 @@ export default function NavBar({ appName }: { appName: string }) {
   }
 
   return (
+    <>
     <header className={"nav" + (compact ? " nav-compact" : "")}>
       <div className="nav-top">
         <div className="nav-top-in">
@@ -179,6 +180,8 @@ export default function NavBar({ appName }: { appName: string }) {
         </div>
       </nav>
 
+    </header>
+
       <nav className="bottomnav" aria-label="Main">
         {TABS.map((t) => (
           <Link key={t.href} href={t.href} className={"bt" + (t.match(path) ? " active" : "") + (t.neu ? " neu" : "")} aria-current={t.match(path) ? "page" : undefined}>
@@ -211,6 +214,6 @@ export default function NavBar({ appName }: { appName: string }) {
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

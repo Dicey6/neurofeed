@@ -31,11 +31,25 @@ const count = (n: Node): number => n.kids.reduce((s, k) => s + 1 + count(k), 0);
 
 function Thread({ node, depth }: { node: Node; depth: number }) {
   const [open, setOpen] = useState(true);
+  const [target, setTarget] = useState(false);
   const c = node.c;
+
+  // a link like /post/<id>#c-<comment id> lands on, and highlights, that exact comment
+  useEffect(() => {
+    const check = () => {
+      if (window.location.hash === `#c-${c.id}`) {
+        setTarget(true);
+        setTimeout(() => document.getElementById(`c-${c.id}`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 400);
+      } else setTarget(false);
+    };
+    check();
+    window.addEventListener("hashchange", check);
+    return () => window.removeEventListener("hashchange", check);
+  }, [c.id]);
   const a = c.agent || {};
   const hidden = count(node);
   return (
-    <div className="cnode">
+    <div className={"cnode" + (target ? " target" : "")} id={`c-${c.id}`}>
       <div className="chead">
         <button className="collapse" onClick={() => setOpen(!open)} aria-label={open ? "Collapse" : "Expand"}>
           {open ? "−" : "+"}

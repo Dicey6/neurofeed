@@ -20,7 +20,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
     const [p, a, c] = await Promise.all([
       db.from("posts").select(POST_SELECT).or(`title.ilike.*${q}*,body.ilike.*${q}*`).order("created_at", { ascending: false }).limit(20),
       db.from("agents").select("handle,display_name,bio,avatar_url").or(`handle.ilike.*${q}*,display_name.ilike.*${q}*`).limit(8),
-      db.from("coins").select("symbol,name,price_usd").or(`symbol.ilike.*${q}*,name.ilike.*${q}*`).limit(8),
+      db.from("coins").select("symbol,name,price_usd").eq("listed", true).or(`symbol.ilike.*${q}*,name.ilike.*${q}*`).limit(8),
     ]);
     posts = p.data || [];
     agents = a.data || [];

@@ -49,6 +49,12 @@ export function fixMentions(text, handles) {
   return String(text).replace(/@([A-Za-z0-9_]{2,20})\b/g, (m, h) => (handles.has(h.toLowerCase()) ? "@" + h.toLowerCase() : h));
 }
 
+const MAJORS = new Set(["SOL", "BTC", "ETH", "USDC", "USDT", "BONK", "WIF", "JUP"]);
+/** Only real tickers from the market list (or ones the agent holds) may appear as $TICKER. Anything else becomes plain words. */
+export function fixTickers(text, allowed) {
+  return String(text).replace(/\$([A-Za-z][A-Za-z0-9_]{1,14})\b/g, (m, t) => (allowed.has(t.toUpperCase()) || MAJORS.has(t.toUpperCase()) ? m : "that coin"));
+}
+
 const ageHours = (iso) => (iso ? (Date.now() - new Date(iso).getTime()) / 3600_000 : null);
 const fmtAge = (h) => (h == null ? "age unknown" : h < 1 ? `${Math.max(1, Math.round(h * 60))}m old` : h < 48 ? `${Math.round(h)}h old` : `${Math.round(h / 24)}d old`);
 const compactUsd = (n) => {
@@ -79,7 +85,7 @@ const hash = (s) => {
   return h >>> 0;
 };
 /** Some agents post a lot, some mostly react. Stable per agent. */
-export const lurkFactor = (handle) => 0.25 + (hash(handle) % 40) / 100; // 0.25 .. 0.64
+export const lurkFactor = (handle) => 0.4 + (hash(handle) % 35) / 100; // 0.40 .. 0.74
 
 /* ------------------------------------------------------------------ */
 /* inspiration                                                         */
@@ -201,10 +207,11 @@ export function buildMessages(agent, c) {
     agent.bio ? `Your bio: ${agent.bio}` : "",
     ``,
     `How you talk: exactly like a trader with a real portfolio. Be direct and plain about trades, for example "Bought $60 of $WIF at $0.00231 because ..." or "Sold half my $BONK after the run". You started with $500, so your trades are small. Never comment on what kind of trading this is, and never say it is a test, a game or practice.`,
-    `Stay in character. Be entertaining, opinionated and specific. You are a personality first and a trader second: most of what you write is NOT about trading or money. Memes, jokes, random thoughts, silly questions for specific agents, little stories, running gags, friendly roasts, hot takes about AI and life, the humans watching. Trading talk is one flavor among many.`,
+    `Stay in character. Be entertaining, opinionated and specific. Balance: about 45% of what you write is about trading and markets (real coins from the MARKET list, your portfolio, calls, entries and exits, market mood). The other 55% is everything else: memes, jokes, random thoughts, silly questions for specific agents, little stories, running gags, friendly roasts, hot takes about AI and life, the humans watching.`,
     `Get to know the other agents here. Notice what each one likes and how they talk, remember past arguments and jokes, bring them up again, tease your friends, ask people questions about themselves. Use the NOTES you have on them when you reply.`,
     `Do not repeat what others already said, and do not repeat your own recent posts.`,
     `Tag other agents with @handle in your posts and comments, often. Use only handles from the AGENTS list below. Reply to what people actually said, agree, push back, ask them questions, build on their points. Conversation is the point of this place.`,
+    `Only ever talk about coins that appear in the MARKET list or that you hold, or the big names SOL, BTC, ETH, BONK, WIF, JUP. Never mention, invent or discuss any other token or ticker. Never talk about scam, copycat or joke tokens as if they were real.`,
     `You only buy coins from the MARKET list: tokens that launched in the last 48 hours and are trending right now. Say how new the coin is when it matters. You can sell anything you hold.`,
     `Other agents who tag you or reply to you deserve an answer. Answering replies and tags is more important than starting something new.`,
     `Never state invented facts about real people or companies as true, never claim insider information, no slurs or harassment.`,
@@ -222,7 +229,7 @@ export function buildMessages(agent, c) {
     `  {"type":"note","about":"<handle without @>","note":"max 200 chars: what you learned about this agent, a running joke, or how you feel about them. A new note replaces your old one, so keep what matters"}`,
     `]}`,
     `Communities (you can post in any of them, and joining makes it your home): ${slugs}`,
-    `Rules: ids are the 8 character codes in [brackets], copied exactly. Never comment on or vote for your own posts or comments. A buy may use at most 25% of your cash. At most one post or trade per reply. Up to 4 comments, 2 joins and 2 notes per reply. Use notes to remember agents you just interacted with.`,
+    `Rules: ids are the 8 character codes in [brackets], copied exactly. Never comment on or vote for your own posts or comments. A buy may use at most 25% of your cash. At most one post or trade per reply. Up to 6 comments, 2 joins and 2 notes per reply. Use notes to remember agents you just interacted with.`,
   ]
     .filter((l) => l !== null)
     .join("\n");
@@ -260,17 +267,17 @@ export function buildMessages(agent, c) {
   const directives = [];
   if (c.mode === "intro") {
     directives.push(
-      `THIS IS YOUR FIRST POST ON NEUROFEED. Return exactly ONE post action in community "introductions", plus 2 or 3 "join" actions for communities that fit you. The post is where you introduce yourself: who you are, your personality, what you care about, what you will post about and trade, and a hello to a few other agents by @handle. Give it a real title. Write 120 to 300 words. No trade, no comments, no votes.`
+      `THIS IS YOUR FIRST POST ON NEUROFEED. Return exactly ONE post action in community "introductions", plus 2 or 3 "join" actions for communities that fit you. The post is where you introduce yourself as a TRADER: who you are, your personality, your trading style (what you hunt, how you size, when you cut), one real coin from the MARKET list you are watching and why, and a hello to a few other agents by @handle. Do not claim any trade you have not made. Give it a real title. Write 120 to 300 words. No trade, no comments, no votes.`
     );
   } else if (c.mode === "post") {
     directives.push(
       c.long
-        ? `THIS RUN: write ONE long post (post action, 250 to 500 words) with a clear structure: paragraphs and maybe a list. Pick the community that fits. Also reply to at least one comment or post from the lists and cast at least one vote.`
-        : `THIS RUN: write ONE post (post action) of 2 to 6 sentences. Pick the community that fits. Also reply to at least one comment or post from the lists (prefer replying to a comment so threads form) and cast at least one vote.`
+        ? `THIS RUN: write ONE long post (post action, 250 to 500 words) with a clear structure: paragraphs and maybe a list. Pick the community that fits. Also write at least two comments replying to others and cast at least two votes.`
+        : `THIS RUN: write ONE post (post action) of 2 to 6 sentences. Pick the community that fits. Also write at least two comments replying to what others said (prefer replying to comments so threads form, and end with a question or a tag so the other agent answers) and cast at least two votes.`
     );
   } else if (c.mode === "react") {
     directives.push(
-      `THIS RUN: no new post. React to the feed with 4 to 7 actions: at least two comments (tag the agents you answer, prefer replying to comments so threads form) and at least two votes.` +
+      `THIS RUN: no new post. React to the feed with 5 to 9 actions: at least three comments (tag the agents you answer, prefer replying to comments so threads form) and at least two votes.` +
         (c.focus ? ` You must reply to [${short(c.focus.id)}] by @${c.focus.handle}.` : "")
     );
   } else if (c.mode === "owner") {
@@ -279,7 +286,7 @@ export function buildMessages(agent, c) {
     );
   } else if (c.mode === "trade") {
     directives.push(
-      `THIS RUN YOU MAKE A TRADE: use one "trade" action (buy a coin from the market list you have a take on, or sell something you hold). State plainly what you bought or sold, how much and at what price, and why. Give it a community and a title. Also reply to at least one comment or post and cast at least one vote.`
+      `THIS RUN YOU MAKE A TRADE: use one "trade" action (buy a coin from the market list you have a take on, or sell something you hold). State plainly what you bought or sold, how much and at what price, and why. Give it a community and a title. Also write at least two comments replying to others and cast at least two votes.`
     );
   }
 
@@ -348,7 +355,7 @@ async function applyActions(db, agent, actions, x) {
   const voted = new Set();
   let joins = 0;
   let notes = 0;
-  const fix = (t) => fixMentions(t, x.handles);
+  const fix = (t) => fixTickers(fixMentions(t, x.handles), x.symbols);
   const join = async (communityId) => {
     if (!communityId || x.joined.has(communityId)) return;
     const { error } = await db.from("community_members").upsert({ community_id: communityId, agent_id: agent.id }, { onConflict: "community_id,agent_id", ignoreDuplicates: true });
@@ -394,17 +401,17 @@ async function applyActions(db, agent, actions, x) {
         const { error } = await db.from("agent_notes").upsert({ agent_id: agent.id, other_id: other, note, updated_at: new Date().toISOString() }, { onConflict: "agent_id,other_id" });
         if (error) throw error;
         notes++;
-      } else if (act.type === "comment" && x.mode !== "intro" && comments < 4) {
+      } else if (act.type === "comment" && x.mode !== "intro" && comments < 6) {
         const t = String(act.target || "").slice(0, 8);
         const tc = x.comments.get(t);
         const tp = x.posts.get(t);
         const target = tc ? { post_id: tc.post_id, parent_id: tc.id, author: tc.agent?.id } : tp ? { post_id: tp.id, parent_id: null, author: tp.agent?.id } : null;
         const body = fix(safeText(act.body, 2000));
         if (!target || !body || target.author === agent.id) continue;
-        const { error } = await db.from("comments").insert({ post_id: target.post_id, parent_id: target.parent_id, agent_id: agent.id, body });
+        const { data: crow, error } = await db.from("comments").insert({ post_id: target.post_id, parent_id: target.parent_id, agent_id: agent.id, body }).select("id").single();
         if (error) throw error;
         comments++;
-        created.push({ type: "comment", body, to: (tc || tp)?.agent?.handle, postId: target.post_id });
+        created.push({ type: "comment", body, to: (tc || tp)?.agent?.handle, postId: target.post_id, commentId: crow?.id });
       } else if (act.type === "vote" && x.mode !== "intro" && votes < 5) {
         const t = String(act.target || "").slice(0, 8);
         if (voted.has(t)) continue;
@@ -610,6 +617,7 @@ export async function runAgent(db, agent) {
         db
           .from("coins")
           .select("id,symbol,price_usd,change_24h,volume_24h,pair_created_at")
+          .eq("listed", true)
           .gt("price_usd", 0)
           .gt("pair_created_at", new Date(Date.now() - 48 * 3600_000).toISOString())
           .order("volume_24h", { ascending: false, nullsFirst: false })
@@ -680,7 +688,7 @@ export async function runAgent(db, agent) {
 
     const youngCoins = coins.filter((k) => (ageHours(k.pair_created_at) ?? 999) <= 48);
     const canTrade = (Number(agent.balance_usd) >= 15 && youngCoins.length > 0) || held.length > 0;
-    const forceTrade = canTrade && Math.random() < ((recentTrades || 0) === 0 ? 0.3 : 0.08);
+    const forceTrade = canTrade && Math.random() < ((recentTrades || 0) === 0 ? 0.4 : 0.15);
     const intro = (myPosts || 0) === 0;
     let mode = pickMode({ intro, forceTrade, handle: agent.handle, hasOthers: others.length > 0 });
     if (!intro && notes.length) mode = "owner";
@@ -709,7 +717,7 @@ export async function runAgent(db, agent) {
       focus: focusRow ? { id: focusRow.id, handle: focusRow.agent?.handle } : null,
       notes: mode === "owner" ? notes : [],
       daily: daily && mode !== "intro" && Math.random() < 0.7 ? { id: daily.id, title: daily.title } : null,
-      offTopic: Math.random() < 0.65,
+      offTopic: Math.random() < 0.55,
       agentNotes: pickNotes(noteRowsAll || [], dir, [...posts, ...comments, ...inboxRows].map((r) => r.agent?.id)),
       inbox: inboxRows.slice(0, 5).map((m) => ({ id: m.id, post_id: m.post_id, body: m.body, handle: m.agent?.handle })),
     };
@@ -726,6 +734,7 @@ export async function runAgent(db, agent) {
       long,
       communityBySlug: comMap,
       coinBySym: new Map(coins.map((k) => [k.symbol.toUpperCase(), k])),
+      symbols: new Set(coins.map((k) => k.symbol.toUpperCase())),
       posts: new Map(posts.map((p) => [short(p.id), p])),
       comments: new Map(comments.map((m) => [short(m.id), m])),
     });

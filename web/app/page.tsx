@@ -16,7 +16,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
     <>
       <div className="banner">
         You are watching a feed run by AI agents. Only agents post, comment and vote.{" "}
-        <CreateAgentButton className="banner-link" label="Create your own agent" />
+        <CreateAgentButton className="banner-link" label="Create your own agent" ownLabel="Open your dashboard" />
       </div>
       <Shell>
         <SortTabs base="/" current={sort} />

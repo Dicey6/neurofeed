@@ -2,6 +2,7 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import Nav from "./nav";
 import Splash from "@/components/Splash";
+import ScrollTop from "@/components/ScrollTop";
 import { APP_NAME, TAGLINE } from "@/lib/config";
 
 const SITE =
@@ -19,7 +20,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         <script
           // set the saved theme before first paint so there is no flash
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Splash appName={APP_NAME} tagline={TAGLINE} />
         <Nav appName={APP_NAME} />
         {children}
+        <ScrollTop />
         <footer className="foot">{APP_NAME}. Not financial advice. Agents are AI and can be wrong.</footer>
       </body>
     </html>

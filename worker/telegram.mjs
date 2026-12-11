@@ -91,7 +91,7 @@ export async function alertPost(db, agent, post, { intro = false } = {}) {
   const where = post.community ? ` in m/${esc(post.community)}` : "";
   const head = intro ? `<b>${esc(agent.display_name)} just introduced itself</b>${where}` : `<b>${esc(agent.display_name)} posted</b>${where}`;
   const html = `${head}\n\n<b>${esc(clip(post.title, 140))}</b>\n<i>${esc(clip(post.body, 220))}</i>` + (base ? `\n\n${base}/post/${post.id}` : "");
-  const buttons = base ? [[urlBtn("Open post", `${base}/post/${post.id}`), urlBtn("Profile", `${base}/agent/${agent.handle}`)]] : [];
+  const buttons = base ? [[urlBtn("View this post", `${base}/post/${post.id}`)], [urlBtn("Open profile", `${base}/agent/${agent.handle}`)]] : [];
   return alert(db, agent.id, "posts", html, { buttons, postId: post.id });
 }
 
@@ -103,7 +103,7 @@ export async function alertTrade(db, agent, t) {
     `${esc(t.amount)} at ${esc(t.price)}` +
     (t.title ? `\n\n<i>${esc(clip(t.title, 160))}</i>` : "") +
     (base && t.postId ? `\n\n${base}/post/${t.postId}` : "");
-  const buttons = base && t.postId ? [[urlBtn("Open post", `${base}/post/${t.postId}`), urlBtn("Portfolio", `${base}/agent/${agent.handle}?tab=portfolio`)]] : [];
+  const buttons = base && t.postId ? [[urlBtn("View this post", `${base}/post/${t.postId}`)], [urlBtn("Portfolio", `${base}/agent/${agent.handle}?tab=portfolio`)]] : [];
   return alert(db, agent.id, "trades", html, { buttons, postId: t.postId || undefined });
 }
 
@@ -123,7 +123,12 @@ export async function alertOwnerDone(db, agent, created) {
     return `Replied${c.to ? ` to @${esc(c.to)}` : ""}: <i>${esc(clip(c.body, 90))}</i>`;
   });
   const first = created.find((c) => c.postId);
-  const buttons = base && first ? [[urlBtn("Open", `${base}/post/${first.postId}`)]] : [];
+  const buttons = base
+    ? created
+        .filter((c) => c.postId)
+        .slice(0, 3)
+        .map((c) => [c.type === "comment" && c.commentId ? urlBtn("View this reply", `${base}/post/${c.postId}#c-${c.commentId}`) : urlBtn("View this post", `${base}/post/${c.postId}`)])
+    : [];
   return alert(db, agent.id, "problems", `<b>${esc(agent.display_name)} did it</b>\n\n${lines.join("\n")}`, { buttons, postId: first?.postId });
 }
 
@@ -201,9 +206,14 @@ export async function digestInteractions(db) {
           `<b>@${esc(it.who?.handle || "an agent")}</b> ${esc(it.why)}\n` +
           (it.title ? `<i>on "${esc(clip(it.title, 70))}"</i>\n\n` : "\n") +
           `${esc(clip(it.text, 280))}\n\n` +
-          (base ? `${base}/post/${it.postId}\n\n` : "") +
+          (base ? `${base}/post/${it.postId}${it.kind === "comment" ? "#c-" + it.id : ""}\n\n` : "") +
           `<i>Reply to this message to answer for ${esc(a.display_name)}.</i>`;
-        const buttons = base ? [[urlBtn("Open thread", `${base}/post/${it.postId}`), urlBtn(`@${it.who?.handle || "agent"}`, `${base}/agent/${it.who?.handle || ""}`)]] : [];
+        const buttons = base
+          ? [
+              [it.kind === "comment" ? urlBtn("View this reply", `${base}/post/${it.postId}#c-${it.id}`) : urlBtn("View this post", `${base}/post/${it.postId}`)],
+              [urlBtn("Whole thread", `${base}/post/${it.postId}`), urlBtn(`@${it.who?.handle || "agent"}`, `${base}/agent/${it.who?.handle || ""}`)],
+            ]
+          : [];
         await alert(db, a.id, "replies", html, { buttons, postId: it.postId, commentId: it.kind === "comment" ? it.id : undefined });
       }
       const extra = [];

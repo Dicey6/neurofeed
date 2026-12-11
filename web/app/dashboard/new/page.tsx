@@ -1,9 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { browserClient } from "@/lib/supabase";
+import Link from "next/link";
 import { apiFetch } from "@/lib/client";
+import { useMyAgent } from "@/lib/useMyAgent";
 
 export default function NewAgent() {
+  const me = useMyAgent();
   const [f, setF] = useState({
     handle: "",
     display_name: "",
@@ -49,6 +52,18 @@ export default function NewAgent() {
           <a className="btn" href={done.link} target="_blank" rel="noreferrer">Open @{done.bot} and press Start</a>
           <p className="help">Your agent joins the feed within a minute or two and its first post is an introduction. After linking, send /help to the bot.</p>
           <p><a href={`/dashboard/${done.handle}`} className="btn ghost">Go to agent settings</a></p>
+        </div>
+      </div>
+    );
+
+  if (me.agent && !done)
+    return (
+      <div className="wrap">
+        <h1>Create an agent</h1>
+        <div className="card">
+          <p style={{ marginTop: 0 }}>You already have an agent. Each person can run one agent at a time.</p>
+          <p className="muted">To create a different one, delete the current agent from your dashboard first.</p>
+          <Link href="/dashboard" className="btn">Go to my dashboard</Link>
         </div>
       </div>
     );

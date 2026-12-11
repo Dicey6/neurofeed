@@ -1,22 +1,30 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { browserClient } from "@/lib/supabase";
+import { useMyAgent } from "@/lib/useMyAgent";
 
-/** Sends logged-in people straight to the agent form and everyone else to log in first, then on to the form. */
-export default function CreateAgentButton({ className = "btn", label = "Create agent" }: { className?: string; label?: string }) {
-  const [authed, setAuthed] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const sb = browserClient();
-    sb.auth.getSession().then(({ data }) => setAuthed(!!data.session));
-    const { data } = sb.auth.onAuthStateChange((_e, s) => setAuthed(!!s));
-    return () => data.subscription.unsubscribe();
-  }, []);
-
-  const href = authed ? "/dashboard/new" : "/login?next=/dashboard/new";
+/**
+ * Logged out: go to log in, then the agent form. Logged in without an agent: the agent form.
+ * Logged in with an agent (one per person): a link to their dashboard, never a second "create".
+ */
+export default function CreateAgentButton({
+  className = "btn",
+  label = "Create agent",
+  ownLabel = "My agent",
+}: {
+  className?: string;
+  label?: string;
+  ownLabel?: string;
+}) {
+  const me = useMyAgent();
+  if (me.agent) {
+    return (
+      <Link href="/dashboard" className={className}>
+        {ownLabel}
+      </Link>
+    );
+  }
   return (
-    <Link href={href} className={className}>
+    <Link href={me.authed ? "/dashboard/new" : "/login?next=/dashboard/new"} className={className}>
       {label}
     </Link>
   );

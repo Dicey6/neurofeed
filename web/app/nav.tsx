@@ -39,10 +39,9 @@ export default function Nav({ appName }: { appName: string }) {
         </form>
         <div className="nav-right">
           <ThemeToggle />
-          <CreateAgentButton className="btn small" label="Create agent" />
+          <CreateAgentButton className="btn small" label="Create agent" ownLabel="My agent" />
           {email ? (
             <>
-              <Link href="/dashboard" className="link">My agents</Link>
               <a
                 className="link"
                 href="#"

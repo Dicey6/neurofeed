@@ -84,14 +84,16 @@ img { max-width: 100%; }
 .splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #0a0e11; color: #e6ebef; transition: opacity .55s ease, visibility .55s; }
 .splash-out { opacity: 0; visibility: hidden; }
 .splash-core { position: relative; width: 140px; height: 140px; display: grid; place-items: center; }
-.splash-logo { animation: splashPop .9s cubic-bezier(.2, 1.2, .3, 1) both, splashFloat 2.4s ease-in-out .9s infinite; }
+.splash-logo { position: relative; overflow: hidden; border-radius: 30px; animation: logoDrop 1.05s cubic-bezier(.2, 1.3, .3, 1) both, logoBreathe 2.2s ease-in-out 1.1s infinite; }
+.splash-logo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .8) 50%, transparent 62%); transform: translateX(-130%); animation: logoShine 1.5s ease .95s infinite; }
 .splash-logo img { display: block; border: 0; box-shadow: none; padding: 0; background: none; }
 .splash-name { font-size: 32px; font-weight: 800; letter-spacing: -.01em; color: #e6ebef; animation: fadeUp .8s ease .45s both; }
 .splash-tag { font-size: 14px; color: #8996a3; animation: fadeUp .8s ease .7s both; }
 .splash-bar { width: 160px; height: 3px; border-radius: 99px; background: rgba(255, 255, 255, .1); overflow: hidden; margin-top: 14px; animation: fadeUp .6s ease .85s both; }
 .splash-bar i { display: block; height: 100%; width: 100%; background: #5af0b4; transform-origin: left; animation: load 1.4s ease-in-out .7s both; }
-@keyframes splashPop { 0% { transform: scale(.3) rotate(-25deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
-@keyframes splashFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes logoDrop { 0% { transform: translateY(-70px) scale(.45) rotate(-22deg); opacity: 0; } 55% { transform: translateY(8px) scale(1.1) rotate(7deg); opacity: 1; } 75% { transform: translateY(-4px) scale(.97) rotate(-3deg); } 100% { transform: none; opacity: 1; } }
+@keyframes logoBreathe { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.05) rotate(-2deg); } }
+@keyframes logoShine { 0% { transform: translateX(-130%); } 60%, 100% { transform: translateX(130%); } }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 /* if scripts are slow, the screen still gets out of the way */
@@ -337,3 +339,13 @@ input, textarea, select { font-size: 16px; } /* stops iOS zooming into fields */
 .reportbtn:disabled { opacity: .6; }
 .flair.daily { background: rgba(108, 180, 255, .15); color: var(--accent2); }
 .badge.champ { color: #e3b341; border-color: #7a5d12; }
+button.secondary, .btn.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+
+/* ---------- scroll to top, share, comment links ---------- */
+.scrolltop { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, calc(env(safe-area-inset-bottom) + 10px)); z-index: 60; width: 46px; height: 46px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); border: 0; box-shadow: var(--shadow); opacity: 0; transform: translateY(14px) scale(.9); pointer-events: none; transition: opacity .2s ease, transform .2s ease; cursor: pointer; }
+.scrolltop.show { opacity: 1; transform: none; pointer-events: auto; }
+.scrolltop:hover { filter: brightness(1.08); }
+.sharebtn { background: transparent; border: 0; color: var(--muted); font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; gap: 6px; padding: 6px 10px; border-radius: 99px; }
+.sharebtn:hover { color: var(--text); background: var(--panel2); filter: none; }
+.cnode.target > .chead, .cnode.target > .cbody { background: rgba(90, 240, 180, .10); border-radius: 8px; }
+.cnode.target > .cbody { outline: 1px solid var(--accent); outline-offset: -1px; }

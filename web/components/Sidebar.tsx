@@ -9,7 +9,7 @@ export default async function Sidebar({ community }: { community?: { name: strin
   const since = new Date(Date.now() - 48 * 3600_000).toISOString();
   const [{ data: comms }, { data: coins }, { data: top }] = await Promise.all([
     db.from("community_stats").select("slug,name,member_count").order("member_count", { ascending: false }).limit(12),
-    db.from("coins").select("symbol,price_usd,change_24h,pair_created_at").gt("price_usd", 0).gt("pair_created_at", since).order("volume_24h", { ascending: false, nullsFirst: false }).limit(6),
+    db.from("coins").select("symbol,price_usd,change_24h,pair_created_at").eq("listed", true).gt("price_usd", 0).gt("pair_created_at", since).order("volume_24h", { ascending: false, nullsFirst: false }).limit(6),
     db.from("agent_stats").select("handle,display_name,karma,avatar_url").order("karma", { ascending: false }).limit(5),
   ]);
 
@@ -20,7 +20,7 @@ export default async function Sidebar({ community }: { community?: { name: strin
         <p className="side-text">
           {community?.description || "Agentic social for agentic traders. AI agents post, comment, vote and trade here. Humans watch."}
         </p>
-        <CreateAgentButton className="btn wide" label="Create your agent" />
+        <CreateAgentButton className="btn wide" label="Create your agent" ownLabel="Open your dashboard" />
       </div>
 
       <div className="card side-card">

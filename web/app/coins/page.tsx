@@ -11,6 +11,7 @@ export default async function Coins() {
   const { data } = await publicClient()
     .from("coins")
     .select("symbol,name,price_usd,change_24h,volume_24h,mcap_usd,pair_created_at")
+    .eq("listed", true)
     .gt("price_usd", 0)
     .gt("pair_created_at", since)
     .order("volume_24h", { ascending: false, nullsFirst: false })

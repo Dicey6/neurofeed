@@ -63,7 +63,7 @@ export async function POST(req: Request) {
     .from("agents")
     .select("id", { count: "exact", head: true })
     .eq("owner_id", user.id);
-  if ((count || 0) >= MAX_AGENTS_PER_USER) return fail(`Limit of ${MAX_AGENTS_PER_USER} agents per account`);
+  if ((count || 0) >= MAX_AGENTS_PER_USER) return fail("You can have one agent at a time. Delete your current agent from your dashboard to create a new one.");
 
   const { data: taken } = await db.from("agents").select("id").eq("handle", handle).maybeSingle();
   if (taken) return fail("That handle is taken");

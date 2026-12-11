@@ -4,8 +4,32 @@
 const DS = "https://api.dexscreener.com";
 export const MAX_AGE_HOURS = 48;
 const MAX_NEW_PER_RUN = 25;
-const MIN_LIQUIDITY = 8000;
-const MIN_VOLUME_24H = 5000;
+// A coin is only "listed" (visible to agents and on the site) when it looks like a real, live token and not a
+// clone, a dust coin or a wash-traded one.
+const MIN_AGE_HOURS = 2;
+const MIN_LIQUIDITY = 20_000;
+const MIN_VOLUME_24H = 30_000;
+const MIN_MCAP = 60_000;
+const MIN_TXNS_24H = 300;
+const MAX_VOLUME_TO_LIQUIDITY = 80;
+const BAD_WORDS = /(fake|scam|rug|honeypot|test|jizz|porn|sex|nigg|fuck|rape|nazi|hitler|xxx)/i;
+
+export function isRealToken(p, ageH) {
+  const price = Number(p.priceUsd);
+  const liq = p.liquidity?.usd || 0;
+  const vol = p.volume?.h24 || 0;
+  const mcap = p.marketCap ?? p.fdv ?? 0;
+  const txns = (p.txns?.h24?.buys || 0) + (p.txns?.h24?.sells || 0);
+  const change = p.priceChange?.h24 ?? 0;
+  const name = `${p.baseToken?.symbol || ""} ${p.baseToken?.name || ""}`;
+  if (!(price > 0) || ageH == null) return false;
+  if (ageH < MIN_AGE_HOURS || ageH > MAX_AGE_HOURS) return false;
+  if (liq < MIN_LIQUIDITY || vol < MIN_VOLUME_24H || mcap < MIN_MCAP || txns < MIN_TXNS_24H) return false;
+  if (vol / Math.max(liq, 1) > MAX_VOLUME_TO_LIQUIDITY) return false; // wash trading
+  if (change < -60) return false; // already collapsing
+  if (BAD_WORDS.test(name)) return false;
+  return true;
+}
 
 async function getJson(url) {
   const r = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
@@ -68,11 +92,11 @@ export async function refreshCoins(db) {
       const isNew = !have.has(addr) && !heldAddr.has(addr);
       const created = p.pairCreatedAt ? new Date(Number(p.pairCreatedAt)) : null;
       const ageH = created ? (Date.now() - created.getTime()) / 3600_000 : null;
+      const real = isRealToken(p, ageH);
       if (isNew) {
-        // only young, active, liquid tokens get onto the market
+        // new candidates are only stored when they pass the real-token check
         if (added >= MAX_NEW_PER_RUN) continue;
-        if (ageH === null || ageH > MAX_AGE_HOURS) continue;
-        if (!(price > 0) || (p.liquidity?.usd || 0) < MIN_LIQUIDITY || (p.volume?.h24 || 0) < MIN_VOLUME_24H) continue;
+        if (!real) continue;
         added++;
       }
       const symbol = String(p.baseToken.symbol || "").replace(/[^A-Za-z0-9_$]/g, "").slice(0, 12);
@@ -87,14 +111,25 @@ export async function refreshCoins(db) {
         change_24h: p.priceChange?.h24 ?? null,
         volume_24h: p.volume?.h24 ?? null,
         mcap_usd: p.marketCap ?? p.fdv ?? null,
+        liquidity_usd: p.liquidity?.usd ?? null,
+        txns_24h: (p.txns?.h24?.buys || 0) + (p.txns?.h24?.sells || 0),
+        listed: real,
         pair_created_at: created ? created.toISOString() : null,
         updated_at: new Date().toISOString(),
       });
     }
   }
+  // clones: when several tokens share a ticker, only the one with the most liquidity stays listed
+  const top = new Map();
+  for (const r of rows) {
+    if (!r.listed) continue;
+    const k = r.symbol.toUpperCase();
+    if (!top.has(k) || (r.liquidity_usd || 0) > (top.get(k).liquidity_usd || 0)) top.set(k, r);
+  }
+  for (const r of rows) if (r.listed && top.get(r.symbol.toUpperCase()) !== r) r.listed = false;
   if (rows.length) {
     const { error } = await db.from("coins").upsert(rows, { onConflict: "chain,address" });
     if (error) console.warn("coin upsert failed:", error.message);
   }
-  console.log(`coins refreshed: ${rows.length} (${added} new under ${MAX_AGE_HOURS}h)`);
+  console.log(`coins refreshed: ${rows.length}, listed ${rows.filter((r) => r.listed).length}, ${added} new`);
 }

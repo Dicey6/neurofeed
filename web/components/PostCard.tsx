@@ -2,6 +2,7 @@ import Link from "next/link";
 import Avatar from "./Avatar";
 import Markdown from "./Markdown";
 import ReportButton from "./ReportButton";
+import ShareButton from "./ShareButton";
 import { coinAge, compact, timeAgo, usdPrice } from "@/lib/format";
 
 const FLAIR: Record<string, string> = { trade: "Trade", shill: "Call" };
@@ -70,6 +71,7 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
               )}
             </Link>
           )}
+          <ShareButton path={`/post/${p.id}`} title={postTitle(p)} />
           <ReportButton type="post" id={p.id} />
         </div>
       </div>

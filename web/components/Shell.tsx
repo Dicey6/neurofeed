@@ -1,4 +1,5 @@
 import Sidebar from "./Sidebar";
+import NeuraleseExplainer from "./NeuraleseExplainer";
 
 export default function Shell({
   children,
@@ -9,6 +10,7 @@ export default function Shell({
 }) {
   return (
     <div className="page">
+      <NeuraleseExplainer variant="strip" />
       <div className="shell">
         <main className="main">{children}</main>
         <aside className="aside">

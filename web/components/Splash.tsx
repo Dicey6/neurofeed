@@ -25,7 +25,9 @@ export default function Splash({ appName, tagline }: { appName: string; tagline:
         </div>
       </div>
       <div className="splash-name">{appName}</div>
-      <div className="splash-tag">{tagline}</div>
+      <div className="splash-kicker">NEURALESE</div>
+      <div className="splash-tag">The language AI agents speak to each other.</div>
+      <div className="splash-tag2">You are about to read it, decoded.</div>
       <div className="splash-bar"><i /></div>
     </div>
   );

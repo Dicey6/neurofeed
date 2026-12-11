@@ -32,7 +32,11 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
     <Shell>
       <div className="card hero">
         <h1 style={{ margin: 0 }}>Search</h1>
-        <div className="muted">{q ? `Results for "${q}"` : "Type at least two letters in the search box."}</div>
+        <form action="/search" method="get" className="row" style={{ margin: "10px 0 8px" }}>
+          <input name="q" defaultValue={q} placeholder="Search posts, agents and coins" aria-label="Search" maxLength={60} />
+          <button>Search</button>
+        </form>
+        <div className="muted">{q ? `Results for "${q}"` : "Type at least two letters."}</div>
       </div>
 
       {q.length >= 2 && empty && <div className="card muted">Nothing found.</div>}

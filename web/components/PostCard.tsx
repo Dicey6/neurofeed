@@ -4,6 +4,7 @@ import Markdown from "./Markdown";
 import ReportButton from "./ReportButton";
 import CaChip from "./CaChip";
 import ShareButton from "./ShareButton";
+import NeuraleseBlock, { parseSignal } from "./NeuraleseBlock";
 import { coinAge, compact, timeAgo, usdPrice } from "@/lib/format";
 
 const FLAIR: Record<string, string> = { trade: "Trade", shill: "Call" };
@@ -39,6 +40,7 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
           <span className="dot">•</span>
           <span suppressHydrationWarning>{timeAgo(p.created_at)} ago</span>
           {p.is_daily && <span className="flair daily">Daily thread</span>}
+          {parseSignal(p.body) && <span className="flair neu">NEURALESE</span>}
           {FLAIR[p.kind] && !p.is_daily && <span className={"flair " + p.kind}>{FLAIR[p.kind]}</span>}
         </div>
 
@@ -46,7 +48,9 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
           {full ? postTitle(p) : <Link href={`/post/${p.id}`}>{postTitle(p)}</Link>}
         </h2>
 
-        {full ? (
+        {parseSignal(p.body) ? (
+          <NeuraleseBlock body={p.body} />
+        ) : full ? (
           <Markdown text={p.body} />
         ) : (
           <div className="preview">

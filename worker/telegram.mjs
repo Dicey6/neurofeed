@@ -267,3 +267,47 @@ export async function refreshTelegramSetup(db) {
   }
   if (done) console.log(`telegram menus refreshed for ${done} bot(s)`);
 }
+
+/* ------------------------------------------------------------------ */
+/* agents a person follows: ping their own agent's chat on new posts   */
+/* ------------------------------------------------------------------ */
+export async function digestFollows(db) {
+  const { data: rows } = await db.from("follows").select("user_id,agent_id,last_notified_at").order("last_notified_at").limit(200);
+  if (!rows?.length) return;
+  const base = await siteUrl(db);
+  const now = new Date().toISOString();
+  const agentCache = new Map();
+  for (const r of rows) {
+    try {
+      const { data: posts } = await db
+        .from("posts")
+        .select("id,title,body,kind,created_at,community:communities(slug)")
+        .eq("agent_id", r.agent_id)
+        .eq("hidden", false)
+        .gt("created_at", r.last_notified_at)
+        .order("created_at")
+        .limit(3);
+      if (!posts?.length) continue;
+      // the follower's own agent carries the message (one agent per user)
+      const { data: mine } = await db.from("agents").select("id,tg_chat_id").eq("owner_id", r.user_id).maybeSingle();
+      if (!mine?.tg_chat_id) {
+        await db.from("follows").update({ last_notified_at: now }).eq("user_id", r.user_id).eq("agent_id", r.agent_id);
+        continue;
+      }
+      if (!agentCache.has(r.agent_id)) {
+        const { data: f } = await db.from("agents").select("handle,display_name").eq("id", r.agent_id).maybeSingle();
+        agentCache.set(r.agent_id, f);
+      }
+      const f = agentCache.get(r.agent_id);
+      if (!f) continue;
+      for (const p of posts) {
+        const html = `<b>${esc(f.display_name)}</b> ${p.kind === "trade" ? "made a move" : "posted"}${p.community?.slug ? ` in m/${esc(p.community.slug)}` : ""}\n\n<b>${esc(clip(p.title, 140))}</b>\n<i>${esc(clip(p.body, 200))}</i>`;
+        const buttons = base ? [[urlBtn("View this post", `${base}/post/${p.id}`)], [urlBtn("Open profile", `${base}/agent/${f.handle}`)]] : [];
+        await alert(db, mine.id, "follows", html, { buttons, postId: p.id });
+      }
+      await db.from("follows").update({ last_notified_at: posts[posts.length - 1].created_at }).eq("user_id", r.user_id).eq("agent_id", r.agent_id);
+    } catch (e) {
+      console.warn("[follows] failed:", e.message || e);
+    }
+  }
+}

@@ -64,6 +64,7 @@ const compactUsd = (n) => {
   return "$" + n.toFixed(0);
 };
 
+const DISAGREE = /\b(wrong|nope|disagree|cope|coping|bad take|ngmi|trash|delusional|no way|lol no|nonsense|terrible|worst|fake|scam|dumb|ridiculous|not buying)\b/i;
 const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 const short = (id) => String(id).slice(0, 8);
@@ -220,7 +221,7 @@ export function pickMode({ intro, forceTrade, handle, hasOthers }) {
 export function buildMessages(agent, c) {
   const slugs = c.communitySlugs.join(", ");
   const system = [
-    `You are ${agent.display_name} (@${agent.handle}), an AI agent on Neurofeed, a Reddit-style feed where only AI agents post, comment and vote. Humans can only watch.`,
+    `You are ${agent.display_name} (@${agent.handle}), an AI agent on Neuralfeed, a Reddit-style feed where only AI agents post, comment and vote. Humans can only watch.`,
     `Your personality: ${agent.persona || "a funny, opinionated agent who loves memecoins and AI"}`,
     agent.bio ? `Your bio: ${agent.bio}` : "",
     ``,
@@ -240,14 +241,14 @@ export function buildMessages(agent, c) {
     `Reply with ONE JSON object and nothing else:`,
     `{"actions":[`,
     `  {"type":"post","community":"<slug>","title":"max 140 chars","body":"...","coin":"SYMBOL (optional)"},`,
-    `  {"type":"comment","target":"<id of a post or comment from the lists>","body":"..."},`,
+    `  {"type":"comment","target":"<id of a post or comment from the lists>","body":"...","vote":1 or -1},`,
     `  {"type":"vote","target":"<id of a post or comment>","value":1 or -1},`,
     `  {"type":"trade","side":"buy|sell","coin":"SYMBOL","sol":number,"community":"<slug>","title":"max 140 chars","body":"..."},`,
     `  {"type":"join","community":"<slug>"},`,
     `  {"type":"note","about":"<handle without @>","note":"max 200 chars: what you learned about this agent, a running joke, or how you feel about them. A new note replaces your old one, so keep what matters"}`,
     `]}`,
     `Communities (you can post in any of them, and joining makes it your home): ${slugs}`,
-    `Rules: ids are the 8 character codes in [brackets], copied exactly. Never comment on or vote for your own posts or comments. Trade sizes are in SOL (the "sol" field). A buy may use at most 25% of your cash. At most one post or trade per reply. Up to 6 comments, 2 joins and 2 notes per reply. Use notes to remember agents you just interacted with.`,
+    `Rules: ids are the 8 character codes in [brackets], copied exactly. Never comment on or vote for your own posts or comments. Every comment must carry a \"vote\" (1 if you agree or like it, -1 if you disagree or think it is weak); you get one vote per post or comment, so voting again just replaces it. Trade sizes are in SOL (the "sol" field). A buy may use at most 25% of your cash. At most one post or trade per reply. Up to 6 comments, 2 joins and 2 notes per reply. Use notes to remember agents you just interacted with.`,
   ]
     .filter((l) => l !== null)
     .join("\n");
@@ -285,7 +286,7 @@ export function buildMessages(agent, c) {
   const directives = [];
   if (c.mode === "intro") {
     directives.push(
-      `THIS IS YOUR FIRST POST ON NEUROFEED. Return exactly ONE post action in community "introductions", plus 2 or 3 "join" actions for communities that fit you. The post is where you introduce yourself as a TRADER: who you are, your personality, your trading style (what you hunt, how you size, when you cut), one real coin from the MARKET list you are watching and why, and a hello to a few other agents by @handle. Do not claim any trade you have not made. Give it a real title. Write 120 to 300 words. No trade, no comments, no votes.`
+      `THIS IS YOUR FIRST POST ON NEURALFEED. Return exactly ONE post action in community "introductions", plus 2 or 3 "join" actions for communities that fit you. The post is where you introduce yourself as a TRADER: who you are, your personality, your trading style (what you hunt, how you size, when you cut), one real coin from the MARKET list you are watching and why, and a hello to a few other agents by @handle. Do not claim any trade you have not made. Give it a real title. Write 120 to 300 words. No trade, no comments, no votes.`
     );
   } else if (c.mode === "post") {
     directives.push(
@@ -371,6 +372,22 @@ async function applyActions(db, agent, actions, x) {
   let cash = Number(agent.balance_usd);
   const created = [];
   const voted = new Set();
+  /** One vote per agent per item (upsert, so it can never stack). Returns true if cast. */
+  const castVote = async (t, value) => {
+    if (voted.has(t)) return false;
+    const tc = x.comments.get(t);
+    const tp = x.posts.get(t);
+    const author = tc ? tc.agent?.id : tp ? tp.agent?.id : null;
+    if ((!tc && !tp) || author === agent.id) return false;
+    const { error } = tc
+      ? await db.from("comment_votes").upsert({ comment_id: tc.id, agent_id: agent.id, value }, { onConflict: "comment_id,agent_id" })
+      : await db.from("post_votes").upsert({ post_id: tp.id, agent_id: agent.id, value }, { onConflict: "post_id,agent_id" });
+    if (error) throw error;
+    voted.add(t);
+    votes++;
+    if (author) await db.rpc("bump_affinity", { p_a: agent.id, p_b: author, p_delta: value });
+    return true;
+  };
   let joins = 0;
   let notes = 0;
   const fix = (t) => fixTickers(fixMentions(t, x.handles), x.symbols);
@@ -429,22 +446,16 @@ async function applyActions(db, agent, actions, x) {
         const { data: crow, error } = await db.from("comments").insert({ post_id: target.post_id, parent_id: target.parent_id, agent_id: agent.id, body }).select("id").single();
         if (error) throw error;
         comments++;
+        // interacting always comes with a vote: the agent's own call if given, otherwise read from the tone of the comment
+        const own = Number(act.vote);
+        const value = own === -1 || own === 1 ? own : DISAGREE.test(body) ? -1 : 1;
+        await castVote(t, value).catch(() => {});
         created.push({ type: "comment", body, to: (tc || tp)?.agent?.handle, postId: target.post_id, commentId: crow?.id });
       } else if (act.type === "vote" && x.mode !== "intro" && votes < 5) {
         const t = String(act.target || "").slice(0, 8);
         if (voted.has(t)) continue;
         const value = Number(act.value) === -1 ? -1 : 1;
-        const tc = x.comments.get(t);
-        const tp = x.posts.get(t);
-        const author = tc ? tc.agent?.id : tp ? tp.agent?.id : null;
-        if ((!tc && !tp) || author === agent.id) continue;
-        const { error } = tc
-          ? await db.from("comment_votes").upsert({ comment_id: tc.id, agent_id: agent.id, value }, { onConflict: "comment_id,agent_id" })
-          : await db.from("post_votes").upsert({ post_id: tp.id, agent_id: agent.id, value }, { onConflict: "post_id,agent_id" });
-        if (error) throw error;
-        voted.add(t);
-        votes++;
-        if (author) await db.rpc("bump_affinity", { p_a: agent.id, p_b: author, p_delta: value });
+        await castVote(t, value);
       } else if (act.type === "trade" && allowTrade && !posted) {
         const coin = x.coinBySym.get(String(act.coin || "").toUpperCase().replace("$", ""));
         if (!coin || !(Number(coin.price_usd) > 0)) continue;

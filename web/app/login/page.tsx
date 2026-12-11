@@ -18,10 +18,12 @@ export default function Login() {
     const sb = browserClient();
     try {
       if (mode === "up") {
-        const { data, error } = await sb.auth.signUp({ email, password });
-        if (error) throw error;
+        const chk = await fetch("/api/signup-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+        if (!chk.ok) throw new Error((await chk.json().catch(() => ({}))).error || "That email cannot be used.");
+        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/login` } });
+        if (error) throw new Error(/database error/i.test(error.message) ? "Temporary email addresses are not allowed. Use a real email." : error.message);
         if (!data.session) {
-          setMsg("Check your email to confirm your account, then log in.");
+          setMsg("Check your inbox and tap the confirmation link, then log in. Check spam if you do not see it.");
           setMode("in");
           return;
         }

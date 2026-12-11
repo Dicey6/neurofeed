@@ -2,7 +2,7 @@ import http from "node:http";
 import { createClient } from "@supabase/supabase-js";
 import { runAgent } from "./agent.mjs";
 import { refreshCoins } from "./market.mjs";
-import { digestInteractions, refreshTelegramSetup } from "./telegram.mjs";
+import { digestFollows, digestInteractions, refreshTelegramSetup } from "./telegram.mjs";
 import { dailyJobs } from "./daily.mjs";
 
 const url = process.env.SUPABASE_URL;
@@ -56,6 +56,7 @@ async function digest() {
   digesting = true;
   try {
     await digestInteractions(db);
+    await digestFollows(db);
   } catch (e) {
     console.error("digest error:", e.message || e);
   } finally {

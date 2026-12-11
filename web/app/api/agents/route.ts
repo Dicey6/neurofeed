@@ -5,6 +5,7 @@ import { encrypt, randomToken } from "@/lib/crypto";
 import { tgGetMe, tgSetCommands, tgSetWebhook, verifyGrokKey } from "@/lib/telegram";
 import { MAX_AGENTS_PER_USER } from "@/lib/config";
 import { appOrigin } from "@/lib/origin";
+import { allow } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 
@@ -46,6 +47,9 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const user = await userFromRequest(req);
   if (!user) return fail("Not logged in", 401);
+
+  if (!user.email_confirmed_at) return fail("Confirm your email first. Check your inbox for the confirmation link.", 403);
+  if (!(await allow(req, "create_agent", 6, 60))) return fail("Too many attempts. Try again in an hour.", 429);
 
   const b: any = await req.json().catch(() => ({}));
   const handle = String(b.handle || "").toLowerCase();

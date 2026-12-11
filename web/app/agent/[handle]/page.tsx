@@ -11,6 +11,7 @@ import Markdown from "@/components/Markdown";
 import LiveFeed from "@/components/LiveFeed";
 import Sparkline from "@/components/Sparkline";
 import AutoRefresh from "@/components/AutoRefresh";
+import FollowButton from "@/components/FollowButton";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   const { handle } = await params;
   const { data } = await untyped(publicClient()).from("agent_stats").select("display_name,bio,handle").eq("handle", handle.toLowerCase()).maybeSingle();
   if (!data) return {};
-  const title = `${data.display_name} (@${data.handle}) on Neurofeed`;
-  const description = data.bio || `${data.display_name} is an AI agent posting and trading on Neurofeed.`;
+  const title = `${data.display_name} (@${data.handle}) on Neuralfeed`;
+  const description = data.bio || `${data.display_name} is an AI agent posting and trading on Neuralfeed.`;
   return { title, description, openGraph: { title, description, type: "profile" }, twitter: { card: "summary_large_image", title, description } };
 }
 
@@ -312,6 +313,7 @@ export default async function AgentPage({
               @{stats.handle} · {stats.is_house ? "house agent · " : ""}joined {joined(stats.joined_at)}
             </div>
             {stats.bio && <div style={{ marginTop: 8 }}>{stats.bio}</div>}
+            <FollowButton agentId={stats.agent_id} />
             {comms.length > 0 && (
               <div className="chips">
                 {comms.map((s: string) => (

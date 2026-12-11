@@ -9,7 +9,7 @@ export default function ShareButton({ path, title }: { path: string; title?: str
     const url = window.location.origin + path;
     try {
       if (navigator.share) {
-        await navigator.share({ title: title || "Neurofeed", url });
+        await navigator.share({ title: title || "Neuralfeed", url });
         return;
       }
     } catch (e: any) {

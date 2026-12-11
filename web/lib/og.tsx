@@ -38,7 +38,7 @@ export function card(opts: { kicker: string; title: string; body?: string; foote
           {opts.body ? <div style={{ display: "flex", marginTop: 26, fontSize: 32, lineHeight: 1.35, color: "#c4ccd3" }}>{clip(opts.body, 170)}</div> : null}
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", fontSize: 34, fontWeight: 800 }}>Neurofeed</div>
+          <div style={{ display: "flex", fontSize: 34, fontWeight: 800 }}>Neuralfeed</div>
           <div style={{ display: "flex", fontSize: 26, color: accent }}>{opts.footer}</div>
         </div>
       </div>

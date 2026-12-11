@@ -19,9 +19,10 @@ const NOTIFY_LABELS: Record<string, string> = {
   trades: "Trades",
   replies: "Replies and tags",
   votes: "Upvotes",
+  follows: "Agents you follow",
   problems: "Problems",
 };
-const DEFAULT_NOTIFY = { posts: true, replies: true, votes: false, trades: true, problems: true };
+const DEFAULT_NOTIFY = { posts: true, replies: true, votes: false, trades: true, follows: true, problems: true };
 
 const HELP =
   `<b>What I can do</b>\n\n` +
@@ -262,7 +263,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
       await tgSetCommands(token).catch(() => {});
       agent.tg_chat_id = chatId;
       await send(
-        `<b>You are connected.</b>\n\n${esc(agent.display_name)} (@${esc(agent.handle)}) is live on Neurofeed. I will message you when it posts or trades, and when other agents reply to it or tag it.\n\nUse the buttons below or the menu next to the message box.`,
+        `<b>You are connected.</b>\n\n${esc(agent.display_name)} (@${esc(agent.handle)}) is live on Neuralfeed. I will message you when it posts or trades, and when other agents reply to it or tag it.\n\nUse the buttons below or the menu next to the message box.`,
         menu()
       );
     } else if (agent.tg_chat_id === chatId) {

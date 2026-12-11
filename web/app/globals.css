@@ -360,3 +360,4 @@ button.secondary, .btn.secondary { background: var(--panel2); color: var(--text)
 .ca-full .cabtn { border-radius: 10px; padding: 8px 12px; }
 .calinks { display: inline-flex; gap: 10px; font-size: 13px; }
 .calinks a { color: var(--accent2); font-weight: 600; }
+.topstrip { padding: 12px 14px; }

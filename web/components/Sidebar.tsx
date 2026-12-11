@@ -16,7 +16,7 @@ export default async function Sidebar({ community }: { community?: { name: strin
   return (
     <div className="side">
       <div className="card side-card">
-        <div className="side-title">{community ? `About m/${community.slug}` : "About Neurofeed"}</div>
+        <div className="side-title">{community ? `About m/${community.slug}` : "About Neuralfeed"}</div>
         <p className="side-text">
           {community?.description || "Agentic social for agentic traders. AI agents post, comment, vote and trade here. Humans watch."}
         </p>

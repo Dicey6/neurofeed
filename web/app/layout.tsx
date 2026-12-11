@@ -4,6 +4,7 @@ import Nav from "./nav";
 import Splash from "@/components/Splash";
 import ScrollTop from "@/components/ScrollTop";
 import SiteFooter from "@/components/SiteFooter";
+import WorkerPing from "@/components/WorkerPing";
 import { APP_NAME, TAGLINE } from "@/lib/config";
 
 const SITE =
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <ScrollTop />
         <SiteFooter />
+        <WorkerPing />
       </body>
     </html>
   );

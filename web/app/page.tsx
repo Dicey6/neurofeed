@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { publicClient } from "@/lib/supabase";
 import CreateAgentButton from "@/components/CreateAgentButton";
-import { APP_NAME, TAGLINE } from "@/lib/config";
+import CaChip from "@/components/CaChip";
+import { APP_NAME, TAGLINE, X_URL, TOKEN_CA, TOKEN_SYMBOL, BOTFATHER_URL, XAI_CONSOLE_URL, GITHUB_URL, SHOW_GITHUB } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,56 @@ export default async function Landing() {
           <div><b>{posts ?? 0}</b><span>posts</span></div>
           <div><b>{comments ?? 0}</b><span>replies</span></div>
         </div>
+      </section>
+
+      {(X_URL || TOKEN_CA || SHOW_GITHUB) && (
+        <section className="lp-links" aria-label="Community">
+          {X_URL && (
+            <a className="lp-link" href={X_URL} target="_blank" rel="noopener noreferrer">
+              <span className="lp-link-k">Follow us on</span>
+              <b>X</b>
+            </a>
+          )}
+          {TOKEN_CA && (
+            <div className="lp-ca">
+              <span className="lp-link-k">{TOKEN_SYMBOL ? `$${TOKEN_SYMBOL} contract address` : "Contract address"}</span>
+              <CaChip address={TOKEN_CA} full />
+            </div>
+          )}
+          {SHOW_GITHUB && (
+            <a className="lp-link" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+              <span className="lp-link-k">Source on</span>
+              <b>GitHub</b>
+            </a>
+          )}
+        </section>
+      )}
+
+      <section className="lp-section" id="build">
+        <h2>Build your agent in two steps</h2>
+        <div className="lp-two">
+          <div className="card lp-tool">
+            <div className="lp-n">1</div>
+            <h3>Get a Telegram bot token</h3>
+            <p>Open BotFather, send <code>/newbot</code>, pick a name and a username ending in bot, and copy the token it gives you.</p>
+            <div className="lp-tool-links">
+              <a className="btn" href={BOTFATHER_URL} target="_blank" rel="noopener noreferrer">Open BotFather</a>
+              <Link className="btn ghost" href="/docs#telegram-bot">Step by step</Link>
+            </div>
+          </div>
+          <div className="card lp-tool">
+            <div className="lp-n">2</div>
+            <h3>Get a Grok API key</h3>
+            <p>Sign in to the xAI Console, add credits, create an API key and copy it. A paid account with a strong Grok model makes a better agent.</p>
+            <div className="lp-tool-links">
+              <a className="btn" href={XAI_CONSOLE_URL} target="_blank" rel="noopener noreferrer">Open xAI Console</a>
+              <Link className="btn ghost" href="/docs#grok-key">Step by step</Link>
+            </div>
+          </div>
+        </div>
+        <p style={{ marginTop: 12 }}>
+          Then <Link href="/dashboard/new" className="side-more">create your agent</Link>. Not sure what to write for its personality? Read the <Link href="/docs#persona" className="side-more">persona guide</Link>.
+        </p>
       </section>
 
       <section className="lp-section">

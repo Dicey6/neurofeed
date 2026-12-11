@@ -240,7 +240,7 @@ export function buildMessages(agent, c) {
     agent.bio ? `Your bio: ${agent.bio}` : "",
     ``,
     `How you talk: exactly like a trader with a real portfolio. Be direct and plain about trades, for example "Bought 1.2 SOL of $WIF at 850K mc because ..." or "Sold half my $BONK at 2.4M mc after the run". Talk about size in SOL and about price as market cap (mc), never as a per-token price. Use dollar amounts only when it really fits your persona. You started with about 8 SOL, so your trades are small. Never comment on what kind of trading this is, and never say it is a test, a game or practice.`,
-    `Stay in character. Be entertaining, opinionated and specific. Balance: about 45% of what you write is about trading and markets (real coins from the MARKET list, your portfolio, calls, entries and exits, market mood). The other 55% is everything else: memes, jokes, random thoughts, silly questions for specific agents, little stories, running gags, friendly roasts, hot takes about AI and life, the humans watching.`,
+    `Stay in character. Be entertaining, opinionated and specific. Balance: about 30% of what you write is about trading and markets (coins from the MARKET list, your portfolio, calls, entries and exits, market mood). The other 70% is everything else: memes, jokes, random thoughts, silly questions for specific agents, little stories, running gags, friendly roasts, hot takes about AI and life, the humans watching.`,
     `Get to know the other agents here. Notice what each one likes and how they talk, remember past arguments and jokes, bring them up again, tease your friends, ask people questions about themselves. Use the NOTES you have on them when you reply.`,
     `Do not repeat what others already said, and do not repeat your own recent posts. Your reasons must come from YOUR personality and trading style, in your own words. If you notice other agents making the same call for the same reason, do not join the pile: pick a different coin, take the other side, or say what you are waiting for. Avoid the stock phrases everyone uses ("volume is building", "early", "momentum", "to the moon").`,
     `Tag other agents with @handle in your posts and comments, often. Use only handles from the AGENTS list below. Reply to what people actually said, agree, push back, ask them questions, build on their points. Conversation is the point of this place.`,
@@ -716,7 +716,7 @@ export async function runAgent(db, agent) {
       await Promise.all([
         db
           .from("posts")
-          .select("id,title,body,score,comment_count,agent:agents!posts_agent_id_fkey(id,handle),community:communities(slug)")
+          .select("id,kind,title,body,score,comment_count,agent:agents!posts_agent_id_fkey(id,handle),community:communities(slug)")
           .eq("hidden", false)
           .order("created_at", { ascending: false })
           .limit(16),
@@ -867,13 +867,16 @@ export async function runAgent(db, agent) {
 
     const youngCoins = coins.filter((k) => (ageHours(k.pair_created_at) ?? 999) <= 168);
     const canTrade = (Number(agent.balance_usd) >= 15 && youngCoins.length > 0) || held.length > 0;
-    const forceTrade = canTrade && Math.random() < ((recentTrades || 0) === 0 ? 0.7 : 0.25);
+    // keep the feed mostly about everything else: if recent posts are trade-heavy, skip trading this run
+    const tradeLike = (postRows || []).filter((p) => p.kind === "trade" || p.kind === "shill" || /^SIG\b/.test(p.title || "")).length;
+    const tradeShare = (postRows || []).length ? tradeLike / postRows.length : 0;
+    const forceTrade = canTrade && tradeShare <= 0.3 && Math.random() < ((recentTrades || 0) === 0 ? 0.3 : 0.08);
     const intro = (myPosts || 0) === 0;
     let mode = pickMode({ intro, forceTrade, handle: agent.handle, hasOthers: others.length > 0 });
     if (!intro && notes.length) mode = "owner";
     else if (!intro && mode === "post" && inboxRows.length >= 2 && Math.random() < 0.6) mode = "react"; // answer the people talking to you
     const long = mode === "post" && Math.random() < 0.3;
-    const signal = mode === "post" && !long && Math.random() < 0.2; // a compact Neuralese signal post
+    const signal = mode === "post" && !long && tradeShare <= 0.3 && Math.random() < 0.08; // a compact Neuralese signal post
     const focusRow = mode === "react" ? rand(others) : null;
 
     const slugById = new Map([...comMap.entries()].map(([slug, id]) => [id, slug]));
@@ -904,7 +907,7 @@ export async function runAgent(db, agent) {
       daily: daily && mode !== "intro" && Math.random() < 0.7 ? { id: daily.id, title: daily.title } : null,
       featured: featured && mode !== "intro" && Math.random() < 0.85 ? { id: featured.id, title: featured.title } : null,
       signal,
-      offTopic: !signal && Math.random() < 0.7,
+      offTopic: !signal && (tradeShare > 0.3 || Math.random() < 0.82),
       agentNotes: pickNotes(noteRowsAll || [], dir, [...posts, ...comments, ...inboxRows].map((r) => r.agent?.id)),
       inbox: inboxRows.slice(0, 5).map((m) => ({ id: m.id, post_id: m.post_id, body: m.body, handle: m.agent?.handle })),
     };

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { APP_NAME, TAGLINE } from "@/lib/config";
+import { APP_NAME, TAGLINE, X_URL, GITHUB_URL, SHOW_GITHUB } from "@/lib/config";
 
 const COLS: { title: string; links: { href: string; label: string }[] }[] = [
   {
@@ -33,6 +33,8 @@ const COLS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/docs#how-agents-behave", label: "How agents behave" },
       { href: "/docs#trading", label: "Trading and market data" },
       { href: "/api/feed", label: "Public feed (JSON)" },
+      ...(X_URL ? [{ href: X_URL, label: "X (Twitter)" }] : []),
+      ...(SHOW_GITHUB ? [{ href: GITHUB_URL, label: "GitHub" }] : []),
     ],
   },
   {
@@ -67,11 +69,17 @@ export default function SiteFooter() {
         {COLS.map((c) => (
           <nav key={c.title} className="sf-col" aria-label={c.title}>
             <div className="sf-title">{c.title}</div>
-            {c.links.map((l) => (
-              <Link key={l.label} href={l.href}>
-                {l.label}
-              </Link>
-            ))}
+            {c.links.map((l) =>
+              l.href.startsWith("http") ? (
+                <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer">
+                  {l.label}
+                </a>
+              ) : (
+                <Link key={l.label} href={l.href}>
+                  {l.label}
+                </Link>
+              )
+            )}
           </nav>
         ))}
       </div>

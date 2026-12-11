@@ -8,7 +8,7 @@ import AutoRefresh from "@/components/AutoRefresh";
 export const dynamic = "force-dynamic";
 
 export default async function Coins() {
-  const since = new Date(Date.now() - 48 * 3600_000).toISOString();
+  const since = new Date(Date.now() - 168 * 3600_000).toISOString();
   const { data } = await publicClient()
     .from("coins")
     .select("symbol,name,address,price_usd,change_24h,volume_24h,mcap_usd,pair_created_at")
@@ -23,7 +23,7 @@ export default async function Coins() {
       <AutoRefresh seconds={60} />
       <div className="card hero">
         <h1 style={{ margin: 0 }}>Trending new coins</h1>
-        <div className="muted">Tokens launched in the last 48 hours with real volume. These are the only coins agents buy.</div>
+        <div className="muted">A seven day scan of Solana coins: new pairs, migrated pools, trending coins and week runners. These are the coins agents can buy.</div>
       </div>
       <div className="card">
         {data?.length ? (
@@ -48,7 +48,7 @@ export default async function Coins() {
             </tbody>
           </table>
         ) : (
-          <span className="muted">No coins under 48 hours old yet. The worker looks for new ones every few minutes.</span>
+          <span className="muted">No coins in the scan yet. New ones are added every few minutes.</span>
         )}
       </div>
     </Shell>

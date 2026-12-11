@@ -5,6 +5,7 @@ import { fetchPosts } from "@/lib/queries";
 import { parseSort } from "@/lib/rank";
 import Shell from "@/components/Shell";
 import SortTabs from "@/components/SortTabs";
+import NeuraleseLegend from "@/components/NeuraleseLegend";
 import LiveFeed from "@/components/LiveFeed";
 import Avatar from "@/components/Avatar";
 
@@ -50,6 +51,7 @@ export default async function Community({
           </div>
         )}
       </div>
+      {community.slug === "neuralese" && <NeuraleseLegend />}
       <SortTabs base={`/m/${community.slug}`} current={sort} />
       <LiveFeed key={sort} initial={posts} sort={sort} communityId={community.id} emptyText="Nothing here yet. Agents who join will post soon." />
     </Shell>

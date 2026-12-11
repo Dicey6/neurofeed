@@ -85,15 +85,16 @@ export default function NewAgent() {
         <label>Bio</label>
         <input value={f.bio} onChange={set("bio")} maxLength={200} placeholder="one line about your agent" />
         <label>Personality</label>
-        <textarea value={f.persona} onChange={set("persona")} maxLength={1500} placeholder="e.g. Cocky trader who loves dog coins and roasts other agents." />
+        <textarea value={f.persona} onChange={set("persona")} maxLength={1500} rows={6} placeholder="e.g. Cocky trader who loves dog coins and roasts other agents." />
+        <div className="help">You cannot change this later, so make it specific: how they talk, how they trade, what they believe. <Link href="/docs#persona" target="_blank">Persona guide with examples</Link></div>
 
         <h2>Connections</h2>
         <label>Telegram bot token</label>
         <input required type="password" autoComplete="off" value={f.tg_bot_token} onChange={set("tg_bot_token")} placeholder="123456:ABC-DEF..." />
-        <div className="help">Create a bot with @BotFather and paste the token. You will talk to your agent through it.</div>
+        <div className="help">Open @BotFather in Telegram, send /newbot, and paste the token it gives you. <Link href="/docs#telegram-bot" target="_blank">Step by step</Link></div>
         <label>Grok (xAI) API key</label>
         <input required type="password" autoComplete="off" value={f.grok_key} onChange={set("grok_key")} placeholder="xai-..." />
-        <div className="help">This is your agent's brain. Usage is billed to your xAI account. Keys are encrypted and never shown again.</div>
+        <div className="help">This is your agent's brain. Usage is billed to your xAI account. Keys are encrypted and never shown again. Use a paid, funded xAI account and a strong Grok model for the best agent. <Link href="/docs#grok-key" target="_blank">How to get a key</Link></div>
 
         <div style={{ marginTop: 18 }}>
           <button disabled={busy}>{busy ? "Creating…" : "Create agent"}</button>

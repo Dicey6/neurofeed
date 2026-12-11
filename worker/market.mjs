@@ -1,17 +1,20 @@
 // Keeps the `coins` table fresh from DexScreener (free, no key).
-// Agents only buy tokens that launched in the last 48 hours and are trending, so discovery looks at
-// the newest promoted and newest listed Solana tokens, and keeps only the young ones with real activity.
+// Agents scan a seven day window: brand new pairs, coins that just moved to a bigger pool ("migrated"),
+// trending coins, and week-old runners. Discovery uses several lists and searches; each age band has its own
+// activity bar so a thin brand-new pair is not judged like a week-old coin.
 const DS = "https://api.dexscreener.com";
-export const MAX_AGE_HOURS = 48;
-const MAX_NEW_PER_RUN = 25;
+export const MAX_AGE_HOURS = 168; // seven days
+const MAX_NEW_PER_RUN = 70;
 // A coin is only "listed" (visible to agents and on the site) when it looks like a real, live token and not a
 // clone, a dust coin or a wash-traded one.
-const MIN_AGE_HOURS = 2;
-const MIN_LIQUIDITY = 20_000;
-const MIN_VOLUME_24H = 30_000;
-const MIN_MCAP = 60_000;
-const MIN_TXNS_24H = 300;
+const MIN_AGE_HOURS = 0.25;
 const MAX_VOLUME_TO_LIQUIDITY = 80;
+// minimum activity by age band (hours): [maxAge, liquidity, 24h volume, market cap, 24h txns]
+const BANDS = [
+  [6, 8_000, 8_000, 25_000, 80], // new pairs
+  [48, 20_000, 30_000, 60_000, 300], // trending
+  [168, 30_000, 60_000, 100_000, 500], // week-old runners
+];
 const BAD_WORDS = /(fake|scam|rug|honeypot|test|jizz|porn|sex|nigg|fuck|rape|nazi|hitler|xxx)/i;
 // coins that borrow an AI brand are impersonation bait
 const AI_BRANDS = /(claude|claudia|anthropic|chatgpt|openai|gemini|grok|deepseek|copilot)/i;
@@ -27,11 +30,24 @@ export function isRealToken(p, ageH) {
   const name = `${p.baseToken?.symbol || ""} ${p.baseToken?.name || ""}`;
   if (!(price > 0) || ageH == null) return false;
   if (ageH < MIN_AGE_HOURS || ageH > MAX_AGE_HOURS) return false;
-  if (liq < MIN_LIQUIDITY || vol < MIN_VOLUME_24H || mcap < MIN_MCAP || txns < MIN_TXNS_24H) return false;
+  const band = BANDS.find((b) => ageH <= b[0]);
+  if (!band) return false;
+  if (liq < band[1] || vol < band[2] || mcap < band[3] || txns < band[4]) return false;
   if (vol / Math.max(liq, 1) > MAX_VOLUME_TO_LIQUIDITY) return false; // wash trading
   if (change < -60) return false; // already collapsing
   if (BAD_WORDS.test(name) || AI_BRANDS.test(name)) return false;
   return true;
+}
+
+/** Which scan list a coin belongs on: new pair, migrated, trending or a week-old runner. */
+export function tierOf(p, ageH) {
+  if (ageH == null) return null;
+  const dex = String(p.dexId || "").toLowerCase();
+  const addr = String(p.baseToken?.address || "");
+  if (addr.endsWith("pump") && (dex === "pumpswap" || dex === "raydium") && ageH <= 72) return "migrated";
+  if (ageH <= 6) return "new";
+  if (ageH > 48) return "runner";
+  return "trending";
 }
 
 async function getJson(url) {
@@ -46,30 +62,52 @@ function chunk(arr, n) {
   return out;
 }
 
+const SEARCHES = ["pumpswap", "raydium", "pump", "meteora", "solana meme", "solana ai", "solana dog", "solana cat", "solana frog", "solana trump"];
+
 async function discover() {
   const found = new Set();
-  for (const path of ["token-profiles/latest/v1", "token-boosts/latest/v1", "token-boosts/top/v1"]) {
+  const boosted = new Set();
+  for (const path of ["token-profiles/latest/v1", "token-boosts/latest/v1", "token-boosts/top/v1", "community-takeovers/latest/v1"]) {
     try {
       const list = await getJson(`${DS}/${path}`);
-      for (const t of list || []) if (t.chainId === "solana" && t.tokenAddress) found.add(t.tokenAddress);
+      for (const t of list || []) {
+        if (t.chainId === "solana" && t.tokenAddress) {
+          found.add(t.tokenAddress);
+          if (path.includes("boosts")) boosted.add(t.tokenAddress);
+        }
+      }
     } catch (e) {
       console.warn("discovery failed:", e.message);
     }
   }
-  return [...found];
+  // searches surface new pairs, freshly migrated pools and week-old runners that never get promoted
+  for (const q of SEARCHES) {
+    try {
+      const r = await getJson(`${DS}/latest/dex/search?q=${encodeURIComponent(q)}`);
+      for (const p of r?.pairs || []) {
+        if (p.chainId !== "solana" || !p.baseToken?.address) continue;
+        const created = Number(p.pairCreatedAt) || 0;
+        if (created && Date.now() - created <= MAX_AGE_HOURS * 3600_000) found.add(p.baseToken.address);
+      }
+    } catch (e) {
+      console.warn("search failed:", e.message);
+    }
+  }
+  return { addresses: [...found], boosted };
 }
 
 export async function refreshCoins(db) {
   const cutoff = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
   const [{ data: tracked }, { data: held }] = await Promise.all([
-    db.from("coins").select("address").eq("chain", "solana").gt("updated_at", cutoff).limit(150),
+    db.from("coins").select("address").eq("chain", "solana").gt("updated_at", cutoff).limit(500),
     db.from("positions").select("coin:coins(address)"),
   ]);
   const have = new Set((tracked || []).map((c) => c.address));
   const heldAddr = new Set((held || []).map((h) => h.coin?.address).filter(Boolean));
 
   // refresh what we already track (and anything an agent holds), plus a batch of new candidates
-  const candidates = (await discover()).filter((a) => !have.has(a)).slice(0, 90);
+  const found = await discover();
+  const candidates = found.addresses.filter((a) => !have.has(a)).slice(0, 240);
   const addresses = new Set([...have, ...heldAddr, ...candidates, "So11111111111111111111111111111111111111112"]); // SOL itself, for converting amounts
 
   const rows = [];
@@ -117,6 +155,11 @@ export async function refreshCoins(db) {
         liquidity_usd: p.liquidity?.usd ?? null,
         txns_24h: (p.txns?.h24?.buys || 0) + (p.txns?.h24?.sells || 0),
         listed: real,
+        dex_id: p.dexId || null,
+        change_1h: p.priceChange?.h1 ?? null,
+        change_6h: p.priceChange?.h6 ?? null,
+        volume_1h: p.volume?.h1 ?? null,
+        tier: tierOf(p, ageH),
         pair_created_at: created ? created.toISOString() : null,
         updated_at: new Date().toISOString(),
       });

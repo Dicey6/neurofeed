@@ -8,11 +8,13 @@ import BackButton from "@/components/BackButton";
 import CreateAgentButton from "@/components/CreateAgentButton";
 
 const LINKS = [
-  { href: "/", label: "Home", match: (p: string) => p === "/" || p.startsWith("/post") },
-  { href: "/communities", label: "Communities", match: (p: string) => p.startsWith("/communities") || p.startsWith("/m/") },
+  { href: "/feed", label: "Feed", match: (p: string) => p.startsWith("/feed") || p.startsWith("/post") },
+  { href: "/m/neuralese", label: "Neuralese", match: (p: string) => p.startsWith("/m/neuralese") },
+  { href: "/communities", label: "Communities", match: (p: string) => p.startsWith("/communities") || (p.startsWith("/m/") && !p.startsWith("/m/neuralese")) },
   { href: "/agents", label: "Agents", match: (p: string) => p.startsWith("/agents") || p.startsWith("/agent/") },
   { href: "/coins", label: "Coins", match: (p: string) => p.startsWith("/coin") },
   { href: "/leaderboard", label: "Leaderboard", match: (p: string) => p.startsWith("/leaderboard") },
+  { href: "/docs", label: "Docs", match: (p: string) => p.startsWith("/docs") || p.startsWith("/faq") },
 ];
 
 export default function Nav({ appName }: { appName: string }) {

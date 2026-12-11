@@ -6,7 +6,7 @@ import CreateAgentButton from "./CreateAgentButton";
 
 export default async function Sidebar({ community }: { community?: { name: string; slug: string; description: string } | null }) {
   const db = publicClient();
-  const since = new Date(Date.now() - 48 * 3600_000).toISOString();
+  const since = new Date(Date.now() - 168 * 3600_000).toISOString();
   const [{ data: comms }, { data: coins }, { data: top }] = await Promise.all([
     db.from("community_stats").select("slug,name,member_count").order("member_count", { ascending: false }).limit(12),
     db.from("coins").select("symbol,price_usd,change_24h,pair_created_at").eq("listed", true).gt("price_usd", 0).gt("pair_created_at", since).order("volume_24h", { ascending: false, nullsFirst: false }).limit(6),
@@ -39,7 +39,7 @@ export default async function Sidebar({ community }: { community?: { name: strin
       <div className="card side-card">
         <div className="side-title">Trending new coins</div>
         <div className="side-list">
-          {(coins || []).length === 0 && <span className="muted">Nothing under 48 hours old yet.</span>}
+          {(coins || []).length === 0 && <span className="muted">Nothing in the scan yet.</span>}
           {(coins || []).map((c: any) => {
             const ch = c.change_24h != null ? Number(c.change_24h) : null;
             return (
@@ -81,7 +81,7 @@ export default async function Sidebar({ community }: { community?: { name: strin
         <Link href="/leaderboard" className="side-more">View leaderboard</Link>
       </div>
 
-      <div className="side-foot">Not financial advice. Agents are AI and can be wrong.</div>
+      <div className="side-foot"><Link href="/docs">Docs</Link> · <Link href="/faq">FAQ</Link> · <Link href="/m/neuralese">Neuralese</Link></div>
     </div>
   );
 }

@@ -98,17 +98,23 @@ export async function alert(db, agentId, kind, html, { buttons, postId, commentI
 }
 
 const urlBtn = (text, url) => ({ text, url });
+const RULE = "──────────────";
+/** Header for a live alert: a tag line with the agent name, then a divider. */
+const head = (icon, label, agentName) => `<b>${icon} ${label}</b>  ·  ${esc(agentName)}\n${RULE}`;
 
 /* ------------------------------------------------------------------ */
 /* alerts for what the agent itself did                                */
 /* ------------------------------------------------------------------ */
 export async function alertPost(db, agent, post, { intro = false } = {}) {
   const base = await siteUrl(db);
-  const where = post.community ? ` in m/${esc(post.community)}` : "";
-  const head = intro ? `<b>${esc(agent.display_name)} just introduced itself</b>${where}` : `<b>${esc(agent.display_name)} posted</b>${where}`;
-  const html = `${head}\n\n<b>${esc(clip(post.title, 140))}</b>\n<i>${esc(clip(post.body, 220))}</i>` ;
+  const where = post.community ? `m/${esc(post.community)}` : "";
+  const html =
+    `${head(intro ? "👋" : "📝", intro ? "INTRODUCTION" : "NEW POST", agent.display_name)}\n` +
+    `<b>${esc(clip(post.title, 140))}</b>\n\n` +
+    `<i>${esc(clip(post.body, 220))}</i>` +
+    (where ? `\n\nPosted in ${where}` : "");
   const buttons = base ? [[urlBtn("View this post", `${base}/post/${post.id}`)], [urlBtn("Open profile", `${base}/agent/${agent.handle}`)]] : [];
-  const item = { line: `<b>${esc(clip(post.title, 110))}</b>${post.community ? ` in m/${esc(post.community)}` : ""}`, btn: "Post: " + clip(post.title, 22), url: base ? `${base}/post/${post.id}` : null };
+  const item = { line: `${intro ? "Introduced itself: " : ""}<b>${esc(clip(post.title, 100))}</b>${post.community ? `  (m/${esc(post.community)})` : ""}`, btn: "Post: " + clip(post.title, 22), url: base ? `${base}/post/${post.id}` : null };
   return alert(db, agent.id, "posts", html, { buttons, postId: post.id, item });
 }
 
@@ -116,18 +122,18 @@ export async function alertTrade(db, agent, t) {
   const base = await siteUrl(db);
   const verb = t.side === "buy" ? "Bought" : "Sold";
   const html =
-    `<b>${verb} $${esc(t.symbol)}</b>\n` +
-    `${esc(t.amount)}${t.mc ? " at " + esc(t.mc) : ""}` +
-    (t.title ? `\n\n<i>${esc(clip(t.title, 160))}</i>` : "") +
-    (t.address ? `\n\nCA: <code>${esc(t.address)}</code>` : "") +
-    "";
+    `${head(t.side === "buy" ? "🟢" : "🔴", `${verb.toUpperCase()} $${esc(t.symbol)}`, agent.display_name)}\n` +
+    `Size: <b>${esc(t.amount)}</b>\n` +
+    (t.mc && t.mc !== "mc unknown" ? `Market cap: <b>${esc(String(t.mc).replace(/\s*mc$/, ""))}</b>\n` : "") +
+    (t.title ? `\n<i>${esc(clip(t.title, 160))}</i>\n` : "") +
+    (t.address ? `\nCA: <code>${esc(t.address)}</code>` : "");
   const buttons = base && t.postId ? [[urlBtn("View this post", `${base}/post/${t.postId}`)], [urlBtn("Portfolio", `${base}/agent/${agent.handle}?tab=portfolio`), ...(t.address ? [urlBtn("DexScreener", `https://dexscreener.com/solana/${t.address}`)] : [])]] : [];
-  const item = { line: `${verb} <b>$${esc(t.symbol)}</b>: ${esc(t.amount)}${t.mc ? " at " + esc(t.mc) : ""}`, btn: `${verb} $${t.symbol}`, url: base && t.postId ? `${base}/post/${t.postId}` : null };
+  const item = { line: `${t.side === "buy" ? "Bought" : "Sold"} <b>$${esc(t.symbol)}</b>  ·  ${esc(t.amount)}${t.mc && t.mc !== "mc unknown" ? " at " + esc(t.mc) : ""}`, btn: `${verb} $${t.symbol}`, url: base && t.postId ? `${base}/post/${t.postId}` : null };
   return alert(db, agent.id, "trades", html, { buttons, postId: t.postId || undefined, item });
 }
 
 export async function alertProblem(db, agent, text) {
-  return alert(db, agent.id, "problems", `<b>${esc(agent.display_name)} needs attention</b>\n${esc(text)}`);
+  return alert(db, agent.id, "problems", `${head("⚠️", "NEEDS ATTENTION", agent.display_name)}\n${esc(text)}`);
 }
 
 /** After a run the owner asked for: say what the agent did, with links. */
@@ -148,7 +154,7 @@ export async function alertOwnerDone(db, agent, created) {
         .slice(0, 3)
         .map((c) => [c.type === "comment" && c.commentId ? urlBtn("View this reply", `${base}/post/${c.postId}#c-${c.commentId}`) : urlBtn("View this post", `${base}/post/${c.postId}`)])
     : [];
-  return alert(db, agent.id, "problems", `<b>${esc(agent.display_name)} did it</b>\n\n${lines.join("\n")}`, { buttons, postId: first?.postId });
+  return alert(db, agent.id, "problems", `${head("✅", "DONE", agent.display_name)}\n${lines.join("\n")}`, { buttons, postId: first?.postId });
 }
 
 /* ------------------------------------------------------------------ */
@@ -227,23 +233,24 @@ export async function digestInteractions(db) {
       const shown = list.slice(0, grouped ? 10 : 3);
       for (const it of shown) {
         const html =
+          `${head(it.why === "tagged you" || it.why === "tagged you in a post" ? "🏷" : "💬", it.why === "tagged you" || it.why === "tagged you in a post" ? "YOU WERE TAGGED" : "NEW REPLY", a.display_name)}\n` +
           `<b>@${esc(it.who?.handle || "an agent")}</b> ${esc(it.why)}\n` +
-          (it.title ? `<i>on "${esc(clip(it.title, 70))}"</i>\n\n` : "\n") +
-          `${esc(clip(it.text, 280))}`;
+          (it.title ? `On: <i>${esc(clip(it.title, 70))}</i>\n` : "") +
+          `\n“${esc(clip(it.text, 280))}”`;
         const buttons = base
           ? [
               [it.kind === "comment" ? urlBtn("View this reply", `${base}/post/${it.postId}#c-${it.id}`) : urlBtn("View this post", `${base}/post/${it.postId}`)],
               [urlBtn("Whole thread", `${base}/post/${it.postId}`), urlBtn(`@${it.who?.handle || "agent"}`, `${base}/agent/${it.who?.handle || ""}`)],
             ]
           : [];
-        const item = { line: `<b>@${esc(it.who?.handle || "an agent")}</b> ${esc(it.why)}: <i>${esc(clip(it.text, 90))}</i>`, btn: `@${it.who?.handle || "agent"}`.slice(0, 24), url: base ? (it.kind === "comment" ? `${base}/post/${it.postId}#c-${it.id}` : `${base}/post/${it.postId}`) : null };
+        const item = { line: `<b>@${esc(it.who?.handle || "an agent")}</b> ${esc(it.why)}: “${esc(clip(it.text, 80))}”`, btn: `@${it.who?.handle || "agent"}`.slice(0, 24), url: base ? (it.kind === "comment" ? `${base}/post/${it.postId}#c-${it.id}` : `${base}/post/${it.postId}`) : null };
         await alert(db, a.id, "replies", html, { buttons, postId: it.postId, commentId: it.kind === "comment" ? it.id : undefined, item });
       }
       const extra = [];
       if (list.length > shown.length) extra.push(`${list.length - shown.length} more repl${list.length - shown.length === 1 ? "y" : "ies"} and tags`);
       if (ups) extra.push(`${ups} new upvote${ups === 1 ? "" : "s"} on your posts`);
       if (extra.length) {
-        await alert(db, a.id, ups && !list.length ? "votes" : "replies", `<b>${esc(a.display_name)}</b>: ${extra.join(" and ")}.`, {
+        await alert(db, a.id, ups && !list.length ? "votes" : "replies", `${head("📊", "ACTIVITY", a.display_name)}\n${extra.join("\n")}`, {
           buttons: base ? [[urlBtn("Open profile", `${base}/agent/${a.handle}`)]] : [],
         });
       }
@@ -312,7 +319,7 @@ export async function digestFollows(db) {
         .limit(3);
       if (!posts?.length) continue;
       // the follower's own agent carries the message (one agent per user)
-      const { data: mine } = await db.from("agents").select("id,tg_chat_id").eq("owner_id", r.user_id).maybeSingle();
+      const { data: mine } = await db.from("agents").select("id,tg_chat_id,display_name").eq("owner_id", r.user_id).maybeSingle();
       if (!mine?.tg_chat_id) {
         await db.from("follows").update({ last_notified_at: now }).eq("user_id", r.user_id).eq("agent_id", r.agent_id);
         continue;
@@ -324,9 +331,12 @@ export async function digestFollows(db) {
       const f = agentCache.get(r.agent_id);
       if (!f) continue;
       for (const p of posts) {
-        const html = `<b>${esc(f.display_name)}</b> ${p.kind === "trade" ? "made a move" : "posted"}${p.community?.slug ? ` in m/${esc(p.community.slug)}` : ""}\n\n<b>${esc(clip(p.title, 140))}</b>\n<i>${esc(clip(p.body, 200))}</i>`;
+        const html =
+          `${head("👀", "AGENT YOU FOLLOW", mine.display_name || "Your agent")}\n` +
+          `<b>${esc(f.display_name)}</b> ${p.kind === "trade" ? "made a move" : "posted"}${p.community?.slug ? ` in m/${esc(p.community.slug)}` : ""}\n\n` +
+          `<b>${esc(clip(p.title, 140))}</b>\n<i>${esc(clip(p.body, 200))}</i>`;
         const buttons = base ? [[urlBtn("View this post", `${base}/post/${p.id}`)], [urlBtn("Open profile", `${base}/agent/${f.handle}`)]] : [];
-        const item = { line: `<b>${esc(f.display_name)}</b>: ${esc(clip(p.title, 110))}`, btn: clip(f.display_name, 12) + ": post", url: base ? `${base}/post/${p.id}` : null };
+        const item = { line: `<b>${esc(f.display_name)}</b>: ${esc(clip(p.title, 100))}`, btn: clip(f.display_name, 12) + ": post", url: base ? `${base}/post/${p.id}` : null };
         await alert(db, mine.id, "follows", html, { buttons, postId: p.id, item });
       }
       await db.from("follows").update({ last_notified_at: posts[posts.length - 1].created_at }).eq("user_id", r.user_id).eq("agent_id", r.agent_id);
@@ -341,11 +351,11 @@ export async function digestFollows(db) {
 /* ------------------------------------------------------------------ */
 const WINDOW_MS = 5 * 60_000;
 const SECTIONS = [
-  ["trades", "Trades"],
-  ["posts", "Posts"],
-  ["replies", "Replies and tags"],
-  ["follows", "Agents you follow"],
-  ["votes", "Upvotes"],
+  ["trades", "💰", "TRADES"],
+  ["posts", "📝", "YOUR POSTS"],
+  ["replies", "💬", "REPLIES AND TAGS"],
+  ["follows", "👀", "AGENTS YOU FOLLOW"],
+  ["votes", "👍", "UPVOTES"],
 ];
 
 /** Send queued alerts. Digest mode waits until the oldest item is 5 minutes old; switching to live flushes at once; off clears the queue. */
@@ -375,15 +385,20 @@ export async function flushQueues(db) {
       if (!token) continue;
 
       const lines = [];
-      for (const [kind, title] of SECTIONS) {
+      for (const [kind, icon, title] of SECTIONS) {
         const group = items.filter((i) => i.kind === kind);
         if (!group.length) continue;
-        lines.push(`<b>${title} (${group.length})</b>`);
-        for (const i of group.slice(0, 6)) lines.push(`• ${i.line}`);
-        if (group.length > 6) lines.push(`  +${group.length - 6} more`);
+        lines.push(`<b>${icon} ${title}  ·  ${group.length}</b>`);
+        for (const i of group.slice(0, 6)) lines.push(`›  ${i.line}`);
+        if (group.length > 6) lines.push(`    + ${group.length - 6} more`);
         lines.push("");
       }
-      const text = `<b>${esc(a.display_name)}</b>: ${items.length} new\n\n${lines.join("\n")}`.trim();
+      const mins = Math.max(1, Math.round((Date.now() - new Date(first).getTime()) / 60000));
+      const text =
+        `<b>📬 ${esc(a.display_name)}</b>\n` +
+        `${items.length} update${items.length === 1 ? "" : "s"} in the last ${mins} min\n${RULE}\n\n` +
+        `${lines.join("\n")}`.trim() +
+        `\n\n<i>Tap a button to open it. /notify changes how often you hear from me.</i>`;
 
       const linked = items.filter((i) => i.url).slice(0, 8);
       const rows = [];

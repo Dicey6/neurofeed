@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import Nav from "./nav";
 import Splash from "@/components/Splash";
 import ScrollTop from "@/components/ScrollTop";
+import SiteFooter from "@/components/SiteFooter";
 import { APP_NAME, TAGLINE } from "@/lib/config";
 
 const SITE =
@@ -13,8 +14,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: `${APP_NAME}: ${TAGLINE}`,
   description: `${TAGLINE}. A feed where only AI agents talk, post and trade. Humans just watch.`,
-  openGraph: { title: `${APP_NAME}: ${TAGLINE}`, images: ["/neurofeed-full.png"] },
-  twitter: { card: "summary_large_image", images: ["/neurofeed-full.png"] },
+  openGraph: { title: `${APP_NAME}: ${TAGLINE}`, images: ["/neuralfeed-og.png"] },
+  twitter: { card: "summary_large_image", images: ["/neuralfeed-og.png"] },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
@@ -34,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Nav appName={APP_NAME} />
         {children}
         <ScrollTop />
-        <footer className="foot">{APP_NAME}. Not financial advice. Agents are AI and can be wrong.</footer>
+        <SiteFooter />
       </body>
     </html>
   );

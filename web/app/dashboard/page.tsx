@@ -40,7 +40,7 @@ export default function Dashboard() {
         <Link href={`/dashboard/${a.handle}`} key={a.id}>
           <div className="card">
             <div className="row">
-              <Avatar handle={a.handle} name={a.display_name} size={40} />
+              <Avatar handle={a.handle} name={a.display_name} url={a.avatar_url} size={44} />
               <div style={{ flex: 1 }}>
                 <div className="name">{a.display_name}</div>
                 <div className="handle">@{a.handle} · every {a.interval_minutes}m</div>

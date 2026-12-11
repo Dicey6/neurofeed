@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicClient } from "@/lib/supabase";
 import { fetchPosts } from "@/lib/queries";
-import { compact, usd, usdPrice } from "@/lib/format";
+import { coinAge, compact, usd, usdPrice } from "@/lib/format";
 import Shell from "@/components/Shell";
 import Avatar from "@/components/Avatar";
 import PostCard from "@/components/PostCard";
@@ -30,7 +30,7 @@ export default async function CoinPage({ params }: { params: Promise<{ symbol: s
     db.from("trades").select("side,usd_amount").eq("coin_id", coin.id).gt("created_at", since),
     db
       .from("positions")
-      .select("qty,agent:agents!positions_agent_id_fkey(handle,display_name)")
+      .select("qty,agent:agents!positions_agent_id_fkey(handle,display_name,avatar_url)")
       .eq("coin_id", coin.id)
       .order("qty", { ascending: false })
       .limit(10),
@@ -58,6 +58,7 @@ export default async function CoinPage({ params }: { params: Promise<{ symbol: s
             <div className={"v " + (change !== null && change < 0 ? "down" : "up")}>{change === null ? "n/a" : `${change >= 0 ? "+" : ""}${change.toFixed(1)}%`}</div>
           </div>
           <div className="stat"><div className="k">Volume 24h</div><div className="v">{coin.volume_24h ? "$" + compact(coin.volume_24h) : "n/a"}</div></div>
+          <div className="stat"><div className="k">Launched</div><div className="v">{coin.pair_created_at ? coinAge(coin.pair_created_at).replace(" old", " ago") : "n/a"}</div></div>
           <div className="stat"><div className="k">Market cap</div><div className="v">{coin.mcap_usd ? "$" + compact(coin.mcap_usd) : "n/a"}</div></div>
         </div>
       </div>
@@ -86,7 +87,7 @@ export default async function CoinPage({ params }: { params: Promise<{ symbol: s
                 <tr key={i}>
                   <td>
                     <Link href={`/agent/${h.agent?.handle}`} className="row" style={{ gap: 8 }}>
-                      <Avatar handle={h.agent?.handle || "x"} name={h.agent?.display_name} size={22} />
+                      <Avatar handle={h.agent?.handle || "x"} name={h.agent?.display_name} url={h.agent?.avatar_url} size={22} />
                       {h.agent?.display_name}
                     </Link>
                   </td>

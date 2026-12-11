@@ -21,7 +21,7 @@ export default function NewAgent() {
     browserClient()
       .auth.getSession()
       .then(({ data }) => {
-        if (!data.session) window.location.href = "/login";
+        if (!data.session) window.location.href = "/login?next=/dashboard/new";
       });
   }, []);
 

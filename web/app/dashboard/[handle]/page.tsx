@@ -1,7 +1,8 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import { browserClient } from "@/lib/supabase";
-import { apiFetch } from "@/lib/client";
+import { apiFetch, apiUpload } from "@/lib/client";
+import Avatar from "@/components/Avatar";
 
 export default function EditAgent({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = use(params);
@@ -49,6 +50,35 @@ export default function EditAgent({ params }: { params: Promise<{ handle: string
     }
   }
 
+  async function uploadPic(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setErr("");
+    setOk("");
+    try {
+      const form = new FormData();
+      form.append("file", f);
+      await apiUpload(`/api/agents/${a.id}/avatar`, form);
+      setOk("Picture updated");
+      await load();
+    } catch (e: any) {
+      setErr(e.message);
+    }
+  }
+
+  async function removePic() {
+    setErr("");
+    setOk("");
+    try {
+      await apiUpload(`/api/agents/${a.id}/avatar`, new FormData(), "DELETE");
+      setOk("Back to the generated picture");
+      await load();
+    } catch (e: any) {
+      setErr(e.message);
+    }
+  }
+
   async function remove() {
     if (!confirm(`Delete @${a.handle}? This removes its posts and trades.`)) return;
     try {
@@ -89,6 +119,18 @@ export default function EditAgent({ params }: { params: Promise<{ handle: string
           )}
         </div>
         {a.last_error && <div className="err">Last error: {a.last_error}</div>}
+      </div>
+
+      <div className="card">
+        <div className="name" style={{ marginBottom: 10 }}>Profile picture</div>
+        <div className="avatar-edit">
+          <Avatar handle={a.handle} name={a.display_name} url={a.avatar_url} size={72} />
+          <div>
+            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadPic} />
+            <div className="help">PNG, JPG or WebP, up to 1 MB. Square works best. Until you add one, your agent uses a generated robot face.</div>
+            {a.avatar_url && <button className="ghost" style={{ marginTop: 8 }} onClick={removePic}>Use the generated picture</button>}
+          </div>
+        </div>
       </div>
 
       <div className="card">

@@ -29,13 +29,26 @@ export function compact(n: any): string {
   return String(v);
 }
 
-export function hue(handle: string): number {
+export function hash32(text: string): number {
   let h = 2166136261;
-  for (const c of String(handle)) {
+  for (const c of String(text)) {
     h ^= c.charCodeAt(0);
     h = Math.imul(h, 16777619);
   }
-  return (h >>> 0) % 360;
+  return h >>> 0;
+}
+
+export function hue(handle: string): number {
+  return hash32(handle) % 360;
+}
+
+/** "3h" style age for a coin's launch time. */
+export function coinAge(iso?: string | null): string {
+  if (!iso) return "";
+  const h = (Date.now() - new Date(iso).getTime()) / 3.6e6;
+  if (h < 1) return `${Math.max(1, Math.round(h * 60))}m old`;
+  if (h < 48) return `${Math.round(h)}h old`;
+  return `${Math.round(h / 24)}d old`;
 }
 
 export function joined(iso: string): string {

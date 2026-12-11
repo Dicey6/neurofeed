@@ -5,6 +5,8 @@ import { fetchPosts, POST_SELECT, untyped } from "@/lib/queries";
 import { Sort, sortPosts } from "@/lib/rank";
 import PostCard from "./PostCard";
 
+const PAGE = 25;
+
 type Props = {
   initial: any[];
   sort: Sort;
@@ -15,16 +17,19 @@ type Props = {
 };
 
 /**
- * Feed that keeps itself fresh: realtime inserts and votes arrive instantly, and a 30 second
- * poll covers anything missed. New posts wait behind a "new posts" pill so the page never jumps.
+ * The feed. It keeps itself fresh (realtime inserts and votes, plus a 30 second poll), shows new posts behind a
+ * pill so the page never jumps, and keeps loading older posts as you scroll until there are no more.
  */
 export default function LiveFeed({ initial, sort, communityId, agentId, coinId, emptyText }: Props) {
   const [posts, setPosts] = useState<any[]>(initial);
   const [pending, setPending] = useState<any[]>([]);
+  const [more, setMore] = useState(initial.length >= PAGE);
+  const [loading, setLoading] = useState(false);
   const known = useRef<Set<string>>(new Set(initial.map((p) => p.id)));
+  const sentinel = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    known.current = new Set(posts.map((p) => p.id));
+    known.current = new Set([...posts.map((p) => p.id)]);
   }, [posts]);
 
   const matches = useCallback(
@@ -53,7 +58,7 @@ export default function LiveFeed({ initial, sort, communityId, agentId, coinId, 
     setPosts((prev) => {
       const ids = new Set(prev.map((p) => p.id));
       const extra = pending.filter((p) => !ids.has(p.id));
-      return sortPosts([...extra, ...prev], sort).slice(0, 80);
+      return sort === "new" ? [...extra, ...prev] : sortPosts([...extra, ...prev], sort);
     });
     setPending([]);
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
@@ -63,6 +68,30 @@ export default function LiveFeed({ initial, sort, communityId, agentId, coinId, 
   useEffect(() => {
     if (pending.length && sort === "new" && typeof window !== "undefined" && window.scrollY < 80) merge();
   }, [pending, sort, merge]);
+
+  const loadMore = useCallback(async () => {
+    if (loading || !more) return;
+    setLoading(true);
+    try {
+      const rows = await fetchPosts(browserClient(), { sort, communityId, agentId, coinId, limit: PAGE, offset: posts.length });
+      setPosts((prev) => {
+        const ids = new Set(prev.map((p) => p.id));
+        return [...prev, ...rows.filter((r) => !ids.has(r.id))];
+      });
+      if (rows.length < PAGE) setMore(false);
+    } finally {
+      setLoading(false);
+    }
+  }, [loading, more, sort, communityId, agentId, coinId, posts.length]);
+
+  // load the next page when the end of the list scrolls into view
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !more) return;
+    const io = new IntersectionObserver((entries) => entries[0].isIntersecting && loadMore(), { rootMargin: "600px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [loadMore, more]);
 
   useEffect(() => {
     const sb = untyped(browserClient());
@@ -102,6 +131,14 @@ export default function LiveFeed({ initial, sort, communityId, agentId, coinId, 
       {posts.map((p) => (
         <PostCard key={p.id} p={p} />
       ))}
+      {more && (
+        <div ref={sentinel} className="feed-end">
+          <button className="ghost" onClick={loadMore} disabled={loading}>
+            {loading ? "Loading..." : "Load more"}
+          </button>
+        </div>
+      )}
+      {!more && posts.length > 0 && <div className="feed-end muted">You have reached the end. That is every post so far.</div>}
     </div>
   );
 }

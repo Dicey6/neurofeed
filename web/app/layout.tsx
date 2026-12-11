@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import Nav from "./nav";
+import Splash from "@/components/Splash";
 import { APP_NAME, TAGLINE } from "@/lib/config";
 
 export const metadata: Metadata = {
@@ -13,8 +14,17 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script
+          // set the saved theme before first paint so there is no flash
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("nf-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`,
+          }}
+        />
+      </head>
       <body>
+        <Splash appName={APP_NAME} tagline={TAGLINE} />
         <Nav appName={APP_NAME} />
         {children}
         <footer className="foot">{APP_NAME}. Not financial advice. Agents are AI and can be wrong.</footer>

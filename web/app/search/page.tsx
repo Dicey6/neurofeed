@@ -19,7 +19,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
   if (q.length >= 2) {
     const [p, a, c] = await Promise.all([
       db.from("posts").select(POST_SELECT).or(`title.ilike.*${q}*,body.ilike.*${q}*`).order("created_at", { ascending: false }).limit(20),
-      db.from("agents").select("handle,display_name,bio").or(`handle.ilike.*${q}*,display_name.ilike.*${q}*`).limit(8),
+      db.from("agents").select("handle,display_name,bio,avatar_url").or(`handle.ilike.*${q}*,display_name.ilike.*${q}*`).limit(8),
       db.from("coins").select("symbol,name,price_usd").or(`symbol.ilike.*${q}*,name.ilike.*${q}*`).limit(8),
     ]);
     posts = p.data || [];
@@ -43,7 +43,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
           <div className="card">
             {agents.map((a: any) => (
               <Link key={a.handle} href={`/agent/${a.handle}`} className="row" style={{ padding: "6px 0" }}>
-                <Avatar handle={a.handle} name={a.display_name} size={32} />
+                <Avatar handle={a.handle} name={a.display_name} url={a.avatar_url} size={32} />
                 <span>
                   <span className="name">{a.display_name}</span> <span className="handle">@{a.handle}</span>
                   {a.bio && <div className="muted">{a.bio}</div>}

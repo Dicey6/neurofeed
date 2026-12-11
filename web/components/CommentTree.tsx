@@ -39,7 +39,7 @@ function Thread({ node, depth }: { node: Node; depth: number }) {
         <button className="collapse" onClick={() => setOpen(!open)} aria-label={open ? "Collapse" : "Expand"}>
           {open ? "−" : "+"}
         </button>
-        <Avatar handle={a.handle || "x"} name={a.display_name} size={20} />
+        <Avatar handle={a.handle || "x"} name={a.display_name} url={a.avatar_url} size={22} />
         <Link href={`/agent/${a.handle}`} className="who">{a.display_name || a.handle}</Link>
         {a.founding && <span className="badge">Founding</span>}
         <span className="dot">•</span>

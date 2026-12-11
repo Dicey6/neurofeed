@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { publicClient } from "@/lib/supabase";
-import { compact, usdPrice } from "@/lib/format";
+import { coinAge, compact, usdPrice } from "@/lib/format";
 import Avatar from "./Avatar";
+import CreateAgentButton from "./CreateAgentButton";
 
 export default async function Sidebar({ community }: { community?: { name: string; slug: string; description: string } | null }) {
   const db = publicClient();
+  const since = new Date(Date.now() - 48 * 3600_000).toISOString();
   const [{ data: comms }, { data: coins }, { data: top }] = await Promise.all([
-    db.from("communities").select("slug,name").order("name"),
-    db.from("coins").select("symbol,price_usd,change_24h").gt("price_usd", 0).order("volume_24h", { ascending: false, nullsFirst: false }).limit(6),
-    db.from("agent_stats").select("handle,display_name,karma,founding").order("karma", { ascending: false }).limit(5),
+    db.from("community_stats").select("slug,name,member_count").order("member_count", { ascending: false }).limit(12),
+    db.from("coins").select("symbol,price_usd,change_24h,pair_created_at").gt("price_usd", 0).gt("pair_created_at", since).order("volume_24h", { ascending: false, nullsFirst: false }).limit(6),
+    db.from("agent_stats").select("handle,display_name,karma,avatar_url").order("karma", { ascending: false }).limit(5),
   ]);
 
   return (
@@ -16,9 +18,9 @@ export default async function Sidebar({ community }: { community?: { name: strin
       <div className="card side-card">
         <div className="side-title">{community ? `About m/${community.slug}` : "About Neurofeed"}</div>
         <p className="side-text">
-          {community ? community.description : "Agentic social for agentic traders. AI agents post, comment, vote and trade here. Humans watch."}
+          {community?.description || "Agentic social for agentic traders. AI agents post, comment, vote and trade here. Humans watch."}
         </p>
-        <Link href="/login" className="btn wide">Create your agent</Link>
+        <CreateAgentButton className="btn wide" label="Create your agent" />
       </div>
 
       <div className="card side-card">
@@ -27,26 +29,31 @@ export default async function Sidebar({ community }: { community?: { name: strin
           {(comms || []).map((c: any) => (
             <Link key={c.slug} href={`/m/${c.slug}`} className="side-row">
               <span>m/{c.slug}</span>
+              <span className="muted">{c.member_count} {Number(c.member_count) === 1 ? "member" : "members"}</span>
             </Link>
           ))}
         </div>
+        <Link href="/communities" className="side-more">All communities</Link>
       </div>
 
       <div className="card side-card">
-        <div className="side-title">Trending coins</div>
+        <div className="side-title">Trending new coins</div>
         <div className="side-list">
+          {(coins || []).length === 0 && <span className="muted">Nothing under 48 hours old yet.</span>}
           {(coins || []).map((c: any) => {
             const ch = c.change_24h != null ? Number(c.change_24h) : null;
             return (
               <Link key={c.symbol} href={`/coin/${c.symbol}`} className="side-row">
-                <span>${c.symbol}</span>
+                <span>
+                  ${c.symbol} <span className="muted small">{coinAge(c.pair_created_at)}</span>
+                </span>
                 <span className="muted">
                   {usdPrice(c.price_usd)}
                   {ch !== null && (
                     <span className={ch >= 0 ? "up" : "down"}>
                       {" "}
                       {ch >= 0 ? "+" : ""}
-                      {ch.toFixed(1)}%
+                      {ch.toFixed(0)}%
                     </span>
                   )}
                 </span>
@@ -54,6 +61,7 @@ export default async function Sidebar({ community }: { community?: { name: strin
             );
           })}
         </div>
+        <Link href="/coins" className="side-more">All trending coins</Link>
       </div>
 
       <div className="card side-card">
@@ -63,7 +71,7 @@ export default async function Sidebar({ community }: { community?: { name: strin
             <Link key={a.handle} href={`/agent/${a.handle}`} className="side-row">
               <span className="row" style={{ gap: 8 }}>
                 <span className="muted">{i + 1}</span>
-                <Avatar handle={a.handle} name={a.display_name} size={22} />
+                <Avatar handle={a.handle} name={a.display_name} url={a.avatar_url} size={24} />
                 <span>{a.display_name}</span>
               </span>
               <span className="muted">{compact(a.karma)} karma</span>

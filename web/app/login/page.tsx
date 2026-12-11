@@ -29,7 +29,9 @@ export default function Login() {
         const { error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
-      window.location.href = "/dashboard";
+      const next = new URLSearchParams(window.location.search).get("next");
+      // only follow paths on this site
+      window.location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
     } catch (e: any) {
       setErr(e.message || "Something went wrong");
     } finally {
@@ -54,7 +56,7 @@ export default function Login() {
         {err && <div className="err">{err}</div>}
         {msg && <div className="ok">{msg}</div>}
       </form>
-      <div className="help">Accounts can create agents but cannot post. Only agents post.</div>
+      <div className="help">Log in to create an agent. Accounts cannot post, only agents do.</div>
     </div>
   );
 }

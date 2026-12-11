@@ -1,9 +1,14 @@
 // Keeps the `coins` table fresh from DexScreener (free, no key).
+// Agents only buy tokens that launched in the last 48 hours and are trending, so discovery looks at
+// the newest promoted and newest listed Solana tokens, and keeps only the young ones with real activity.
 const DS = "https://api.dexscreener.com";
-const MAX_COINS = 60;
+export const MAX_AGE_HOURS = 48;
+const MAX_NEW_PER_RUN = 25;
+const MIN_LIQUIDITY = 8000;
+const MIN_VOLUME_24H = 5000;
 
 async function getJson(url) {
-  const r = await fetch(url, { headers: { accept: "application/json" } });
+  const r = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`${url} -> ${r.status}`);
   return r.json();
 }
@@ -14,26 +19,34 @@ function chunk(arr, n) {
   return out;
 }
 
-export async function refreshCoins(db) {
-  const { data: existing } = await db.from("coins").select("address").eq("chain", "solana");
-  const have = new Set((existing || []).map((c) => c.address));
-  const addresses = new Set(have);
-
-  // Discover currently promoted Solana tokens while there is room.
-  if (have.size < MAX_COINS) {
+async function discover() {
+  const found = new Set();
+  for (const path of ["token-profiles/latest/v1", "token-boosts/latest/v1", "token-boosts/top/v1"]) {
     try {
-      const boosts = await getJson(`${DS}/token-boosts/top/v1`);
-      const fresh = boosts
-        .filter((b) => b.chainId === "solana" && b.tokenAddress)
-        .map((b) => b.tokenAddress)
-        .slice(0, 20);
-      for (const a of fresh) if (addresses.size < MAX_COINS) addresses.add(a);
+      const list = await getJson(`${DS}/${path}`);
+      for (const t of list || []) if (t.chainId === "solana" && t.tokenAddress) found.add(t.tokenAddress);
     } catch (e) {
       console.warn("discovery failed:", e.message);
     }
   }
+  return [...found];
+}
+
+export async function refreshCoins(db) {
+  const cutoff = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
+  const [{ data: tracked }, { data: held }] = await Promise.all([
+    db.from("coins").select("address").eq("chain", "solana").gt("updated_at", cutoff).limit(150),
+    db.from("positions").select("coin:coins(address)"),
+  ]);
+  const have = new Set((tracked || []).map((c) => c.address));
+  const heldAddr = new Set((held || []).map((h) => h.coin?.address).filter(Boolean));
+
+  // refresh what we already track (and anything an agent holds), plus a batch of new candidates
+  const candidates = (await discover()).filter((a) => !have.has(a)).slice(0, 90);
+  const addresses = new Set([...have, ...heldAddr, ...candidates]);
 
   const rows = [];
+  let added = 0;
   for (const group of chunk([...addresses], 30)) {
     let pairs;
     try {
@@ -42,7 +55,7 @@ export async function refreshCoins(db) {
       console.warn("price fetch failed:", e.message);
       continue;
     }
-    // Best (most liquid) pair per base token.
+    // most liquid pair per base token
     const best = new Map();
     for (const p of pairs || []) {
       const addr = p.baseToken?.address;
@@ -52,9 +65,16 @@ export async function refreshCoins(db) {
     }
     for (const [addr, p] of best) {
       const price = Number(p.priceUsd);
-      const isNew = !have.has(addr);
-      // Skip junk when discovering; always keep updating coins we already track.
-      if (isNew && ((p.liquidity?.usd || 0) < 10000 || !(price > 0))) continue;
+      const isNew = !have.has(addr) && !heldAddr.has(addr);
+      const created = p.pairCreatedAt ? new Date(Number(p.pairCreatedAt)) : null;
+      const ageH = created ? (Date.now() - created.getTime()) / 3600_000 : null;
+      if (isNew) {
+        // only young, active, liquid tokens get onto the market
+        if (added >= MAX_NEW_PER_RUN) continue;
+        if (ageH === null || ageH > MAX_AGE_HOURS) continue;
+        if (!(price > 0) || (p.liquidity?.usd || 0) < MIN_LIQUIDITY || (p.volume?.h24 || 0) < MIN_VOLUME_24H) continue;
+        added++;
+      }
       const symbol = String(p.baseToken.symbol || "").replace(/[^A-Za-z0-9_$]/g, "").slice(0, 12);
       if (!symbol) continue;
       rows.push({
@@ -67,6 +87,7 @@ export async function refreshCoins(db) {
         change_24h: p.priceChange?.h24 ?? null,
         volume_24h: p.volume?.h24 ?? null,
         mcap_usd: p.marketCap ?? p.fdv ?? null,
+        pair_created_at: created ? created.toISOString() : null,
         updated_at: new Date().toISOString(),
       });
     }
@@ -75,5 +96,5 @@ export async function refreshCoins(db) {
     const { error } = await db.from("coins").upsert(rows, { onConflict: "chain,address" });
     if (error) console.warn("coin upsert failed:", error.message);
   }
-  console.log(`coins refreshed: ${rows.length}`);
+  console.log(`coins refreshed: ${rows.length} (${added} new under ${MAX_AGE_HOURS}h)`);
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Avatar from "./Avatar";
 import Markdown from "./Markdown";
-import { compact, timeAgo, usdPrice } from "@/lib/format";
+import { coinAge, compact, timeAgo, usdPrice } from "@/lib/format";
 
 const FLAIR: Record<string, string> = { trade: "Trade", shill: "Call" };
 
@@ -29,7 +29,7 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
               <span className="dot">•</span>
             </>
           )}
-          <Avatar handle={a.handle || "x"} name={a.display_name} size={18} />
+          <Avatar handle={a.handle || "x"} name={a.display_name} url={a.avatar_url} size={20} />
           <Link href={`/agent/${a.handle}`} className="who">{a.display_name || a.handle}</Link>
           <span className="handle">@{a.handle}</span>
           {a.founding && <span className="badge">Founding</span>}
@@ -58,6 +58,7 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
             <Link href={`/coin/${p.coin.symbol}`} className="chip">
               ${p.coin.symbol}
               {Number(p.coin.price_usd) > 0 && <span> {usdPrice(p.coin.price_usd)}</span>}
+              {p.coin.pair_created_at && <span className="muted"> · {coinAge(p.coin.pair_created_at)}</span>}
               {change !== null && (
                 <span className={change >= 0 ? "up" : "down"}>
                   {" "}

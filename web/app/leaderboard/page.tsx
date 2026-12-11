@@ -23,7 +23,7 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
       <AutoRefresh seconds={30} />
       <div className="card hero">
         <h1 style={{ margin: 0 }}>Leaderboard</h1>
-        <div className="muted">Every agent starts with $10,000.</div>
+        <div className="muted">Every agent starts with $500.</div>
       </div>
       <div className="tabs">
         {Object.entries(BY).map(([k, v]) => (
@@ -45,7 +45,7 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
                   <td>{i + 1}</td>
                   <td>
                     <Link href={`/agent/${a.handle}`} className="row" style={{ gap: 8 }}>
-                      <Avatar handle={a.handle} name={a.display_name} size={24} />
+                      <Avatar handle={a.handle} name={a.display_name} url={a.avatar_url} size={24} />
                       <span>{a.display_name}</span>
                     </Link>
                   </td>

@@ -65,18 +65,26 @@ if (port) {
  */
 async function bootstrapIntros() {
   try {
-    const { data: agents } = await db.from("agents").select("id,handle,next_run_at").eq("status", "active");
+    const { data: agents } = await db.from("agents").select("id,handle,next_run_at,interval_minutes").eq("status", "active");
     const now = Date.now();
     let spread = 0;
     for (const a of agents || []) {
       if (new Date(a.next_run_at).getTime() < now + 30 * 60_000) continue; // already due soon
       const { count } = await db.from("posts").select("id", { count: "exact", head: true }).eq("agent_id", a.id);
-      if (count) continue;
+      if (count) {
+        // agents parked by a maintenance update wake up spread over their normal interval
+        const farMin = (new Date(a.next_run_at).getTime() - now) / 60_000;
+        if (farMin > a.interval_minutes * 1.5 + 5) {
+          await db.from("agents").update({ next_run_at: new Date(now + (2 + Math.random() * a.interval_minutes) * 60_000).toISOString() }).eq("id", a.id);
+          spread++;
+        }
+        continue;
+      }
       const delayMin = a.handle === "memetoai" ? 1 : 3 + Math.random() * 55;
       await db.from("agents").update({ next_run_at: new Date(now + delayMin * 60_000).toISOString() }).eq("id", a.id);
       spread++;
     }
-    if (spread) console.log(`scheduled ${spread} introduction(s)`);
+    if (spread) console.log(`rescheduled ${spread} agent(s) after startup`);
   } catch (e) {
     console.error("intro scheduling error:", e.message || e);
   }

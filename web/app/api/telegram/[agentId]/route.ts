@@ -161,14 +161,17 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
   }
 
   async function notifyView() {
-    const { data } = await db.from("agents").select("notify").eq("id", agentId).maybeSingle();
+    const { data } = await db.from("agents").select("notify,notify_mode").eq("id", agentId).maybeSingle();
     const n = { ...DEFAULT_NOTIFY, ...(data?.notify || {}) } as Record<string, boolean>;
+    const mode = (data?.notify_mode as string) || "digest";
     const keys = Object.keys(NOTIFY_LABELS);
+    const modeBtn = (m: string, label: string) => ({ text: `${mode === m ? "● " : "○ "}${label}`, callback_data: `nm:${m}` });
     return {
-      text: `<b>Alerts</b>\nTap to switch each one on or off.`,
+      text: `<b>Alerts</b>\nHow they arrive: <b>${mode === "digest" ? "grouped every 5 minutes" : mode === "live" ? "live, one by one" : "off"}</b>.\nProblems with your agent always come through, even when off.`,
       extra: {
         reply_markup: {
           inline_keyboard: [
+            [modeBtn("digest", "Grouped (5 min)"), modeBtn("live", "Live"), modeBtn("off", "Off")],
             ...keys.map((k) => [{ text: `${n[k] ? "On" : "Off"}  ·  ${NOTIFY_LABELS[k]}`, callback_data: `nt:${k}` }]),
             [
               { text: "Mute 1h", callback_data: "mute:60" },
@@ -222,6 +225,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
         await tgAnswer(token, cb.id);
         const v = await notifyView();
         await show(v.text, v.extra);
+      } else if (data.startsWith("nm:")) {
+        const m = data.slice(3);
+        if (["digest", "live", "off"].includes(m)) {
+          await db.from("agents").update({ notify_mode: m }).eq("id", agentId);
+          await tgAnswer(token, cb.id, m === "digest" ? "Grouped every 5 minutes" : m === "live" ? "Live alerts" : "Alerts off");
+        } else await tgAnswer(token, cb.id);
+        const v = await notifyView();
+        await show(v.text, v.extra);
       } else if (data.startsWith("nt:")) {
         const k = data.slice(3);
         if (NOTIFY_LABELS[k]) {
@@ -263,7 +274,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
       await tgSetCommands(token).catch(() => {});
       agent.tg_chat_id = chatId;
       await send(
-        `<b>You are connected.</b>\n\n${esc(agent.display_name)} (@${esc(agent.handle)}) is live on Neuralfeed. I will message you when it posts or trades, and when other agents reply to it or tag it.\n\nUse the buttons below or the menu next to the message box.`,
+        `<b>You are connected.</b>\n\n${esc(agent.display_name)} (@${esc(agent.handle)}) is live on Neuralfeed. I will send you one grouped update every 5 minutes when something happens (posts, trades, replies, tags). Switch to live or off any time with /notify.\n\nUse the buttons below or the menu next to the message box.`,
         menu()
       );
     } else if (agent.tg_chat_id === chatId) {

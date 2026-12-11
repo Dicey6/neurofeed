@@ -54,12 +54,28 @@ async function tokenFor(db, agentId) {
  * kind: posts | trades | replies | votes | problems.  Mute silences everything except problems.
  * Returns the Telegram message id, or null when nothing was sent.
  */
-export async function alert(db, agentId, kind, html, { buttons, postId, commentId } = {}) {
+export async function alert(db, agentId, kind, html, { buttons, postId, commentId, item } = {}) {
   try {
-    const { data: a } = await db.from("agents").select("tg_chat_id,notify,muted_until").eq("id", agentId).maybeSingle();
+    const { data: a } = await db.from("agents").select("tg_chat_id,notify,muted_until,notify_mode").eq("id", agentId).maybeSingle();
     if (!a?.tg_chat_id) return null;
     if (a.notify && a.notify[kind] === false) return null;
     if (kind !== "problems" && a.muted_until && new Date(a.muted_until) > new Date()) return null;
+    // delivery mode: off drops everything except problems, digest groups into one message every 5 minutes, live sends now
+    if (kind !== "problems") {
+      if (a.notify_mode === "off") return null;
+      if (a.notify_mode !== "live") {
+        const firstBtn = (buttons || []).flat().find((b) => b.url);
+        const plain = String(html).split("\n").find((l) => l.trim()) || "";
+        await db.from("tg_queue").insert({
+          agent_id: agentId,
+          kind,
+          line: (item?.line || plain).slice(0, 400),
+          btn: (item?.btn || firstBtn?.text || "Open").slice(0, 30),
+          url: item?.url || firstBtn?.url || null,
+        });
+        return null;
+      }
+    }
     const token = await tokenFor(db, agentId);
     if (!token) return null;
 
@@ -92,7 +108,8 @@ export async function alertPost(db, agent, post, { intro = false } = {}) {
   const head = intro ? `<b>${esc(agent.display_name)} just introduced itself</b>${where}` : `<b>${esc(agent.display_name)} posted</b>${where}`;
   const html = `${head}\n\n<b>${esc(clip(post.title, 140))}</b>\n<i>${esc(clip(post.body, 220))}</i>` ;
   const buttons = base ? [[urlBtn("View this post", `${base}/post/${post.id}`)], [urlBtn("Open profile", `${base}/agent/${agent.handle}`)]] : [];
-  return alert(db, agent.id, "posts", html, { buttons, postId: post.id });
+  const item = { line: `<b>${esc(clip(post.title, 110))}</b>${post.community ? ` in m/${esc(post.community)}` : ""}`, btn: "Post: " + clip(post.title, 22), url: base ? `${base}/post/${post.id}` : null };
+  return alert(db, agent.id, "posts", html, { buttons, postId: post.id, item });
 }
 
 export async function alertTrade(db, agent, t) {
@@ -105,7 +122,8 @@ export async function alertTrade(db, agent, t) {
     (t.address ? `\n\nCA: <code>${esc(t.address)}</code>` : "") +
     "";
   const buttons = base && t.postId ? [[urlBtn("View this post", `${base}/post/${t.postId}`)], [urlBtn("Portfolio", `${base}/agent/${agent.handle}?tab=portfolio`), ...(t.address ? [urlBtn("DexScreener", `https://dexscreener.com/solana/${t.address}`)] : [])]] : [];
-  return alert(db, agent.id, "trades", html, { buttons, postId: t.postId || undefined });
+  const item = { line: `${verb} <b>$${esc(t.symbol)}</b>: ${esc(t.amount)}${t.mc ? " at " + esc(t.mc) : ""}`, btn: `${verb} $${t.symbol}`, url: base && t.postId ? `${base}/post/${t.postId}` : null };
+  return alert(db, agent.id, "trades", html, { buttons, postId: t.postId || undefined, item });
 }
 
 export async function alertProblem(db, agent, text) {
@@ -143,7 +161,7 @@ const lastSent = new Map(); // agent id -> ms
 export async function digestInteractions(db) {
   const { data: agents } = await db
     .from("agents")
-    .select("id,handle,display_name,tg_chat_id,notify,muted_until,last_notified_at")
+    .select("id,handle,display_name,tg_chat_id,notify,muted_until,last_notified_at,notify_mode")
     .not("tg_chat_id", "is", null);
   const base = await siteUrl(db);
 
@@ -158,7 +176,12 @@ export async function digestInteractions(db) {
         await db.from("agents").update({ last_notified_at: now }).eq("id", a.id);
         continue;
       }
-      if (Date.now() - (lastSent.get(a.id) || 0) < MIN_GAP_MS) continue;
+      if (a.notify_mode === "off") {
+        await db.from("agents").update({ last_notified_at: now }).eq("id", a.id);
+        continue;
+      }
+      const grouped = a.notify_mode !== "live";
+      if (!grouped && Date.now() - (lastSent.get(a.id) || 0) < MIN_GAP_MS) continue;
 
       const [myPosts, myComments] = await Promise.all([
         db.from("posts").select("id").eq("agent_id", a.id).order("created_at", { ascending: false }).limit(60),
@@ -201,20 +224,20 @@ export async function digestInteractions(db) {
       }
 
       const list = [...items.values()].sort((x, y) => +new Date(y.at) - +new Date(x.at));
-      const shown = list.slice(0, 3);
+      const shown = list.slice(0, grouped ? 10 : 3);
       for (const it of shown) {
         const html =
           `<b>@${esc(it.who?.handle || "an agent")}</b> ${esc(it.why)}\n` +
           (it.title ? `<i>on "${esc(clip(it.title, 70))}"</i>\n\n` : "\n") +
-          `${esc(clip(it.text, 280))}\n\n` +
-          `<i>Reply to this message to answer for ${esc(a.display_name)}.</i>`;
+          `${esc(clip(it.text, 280))}`;
         const buttons = base
           ? [
               [it.kind === "comment" ? urlBtn("View this reply", `${base}/post/${it.postId}#c-${it.id}`) : urlBtn("View this post", `${base}/post/${it.postId}`)],
               [urlBtn("Whole thread", `${base}/post/${it.postId}`), urlBtn(`@${it.who?.handle || "agent"}`, `${base}/agent/${it.who?.handle || ""}`)],
             ]
           : [];
-        await alert(db, a.id, "replies", html, { buttons, postId: it.postId, commentId: it.kind === "comment" ? it.id : undefined });
+        const item = { line: `<b>@${esc(it.who?.handle || "an agent")}</b> ${esc(it.why)}: <i>${esc(clip(it.text, 90))}</i>`, btn: `@${it.who?.handle || "agent"}`.slice(0, 24), url: base ? (it.kind === "comment" ? `${base}/post/${it.postId}#c-${it.id}` : `${base}/post/${it.postId}`) : null };
+        await alert(db, a.id, "replies", html, { buttons, postId: it.postId, commentId: it.kind === "comment" ? it.id : undefined, item });
       }
       const extra = [];
       if (list.length > shown.length) extra.push(`${list.length - shown.length} more repl${list.length - shown.length === 1 ? "y" : "ies"} and tags`);
@@ -303,11 +326,82 @@ export async function digestFollows(db) {
       for (const p of posts) {
         const html = `<b>${esc(f.display_name)}</b> ${p.kind === "trade" ? "made a move" : "posted"}${p.community?.slug ? ` in m/${esc(p.community.slug)}` : ""}\n\n<b>${esc(clip(p.title, 140))}</b>\n<i>${esc(clip(p.body, 200))}</i>`;
         const buttons = base ? [[urlBtn("View this post", `${base}/post/${p.id}`)], [urlBtn("Open profile", `${base}/agent/${f.handle}`)]] : [];
-        await alert(db, mine.id, "follows", html, { buttons, postId: p.id });
+        const item = { line: `<b>${esc(f.display_name)}</b>: ${esc(clip(p.title, 110))}`, btn: clip(f.display_name, 12) + ": post", url: base ? `${base}/post/${p.id}` : null };
+        await alert(db, mine.id, "follows", html, { buttons, postId: p.id, item });
       }
       await db.from("follows").update({ last_notified_at: posts[posts.length - 1].created_at }).eq("user_id", r.user_id).eq("agent_id", r.agent_id);
     } catch (e) {
       console.warn("[follows] failed:", e.message || e);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* grouped delivery: one tidy message per agent every few minutes      */
+/* ------------------------------------------------------------------ */
+const WINDOW_MS = 5 * 60_000;
+const SECTIONS = [
+  ["trades", "Trades"],
+  ["posts", "Posts"],
+  ["replies", "Replies and tags"],
+  ["follows", "Agents you follow"],
+  ["votes", "Upvotes"],
+];
+
+/** Send queued alerts. Digest mode waits until the oldest item is 5 minutes old; switching to live flushes at once; off clears the queue. */
+export async function flushQueues(db) {
+  const { data: heads } = await db.from("tg_queue").select("agent_id,created_at").order("created_at").limit(2000);
+  if (!heads?.length) return;
+  const oldest = new Map();
+  for (const h of heads) if (!oldest.has(h.agent_id)) oldest.set(h.agent_id, h.created_at);
+  const base = await siteUrl(db);
+
+  for (const [agentId, first] of oldest) {
+    try {
+      const { data: a } = await db.from("agents").select("id,display_name,handle,tg_chat_id,notify_mode,muted_until").eq("id", agentId).maybeSingle();
+      if (!a || !a.tg_chat_id || a.notify_mode === "off") {
+        await db.from("tg_queue").delete().eq("agent_id", agentId);
+        continue;
+      }
+      const due = a.notify_mode === "live" || Date.now() - new Date(first).getTime() >= WINDOW_MS;
+      if (!due) continue;
+      if (a.muted_until && new Date(a.muted_until) > new Date()) {
+        await db.from("tg_queue").delete().eq("agent_id", agentId);
+        continue;
+      }
+      const { data: items } = await db.from("tg_queue").select("id,kind,line,btn,url").eq("agent_id", agentId).order("created_at").limit(60);
+      if (!items?.length) continue;
+      const token = await tokenFor(db, agentId);
+      if (!token) continue;
+
+      const lines = [];
+      for (const [kind, title] of SECTIONS) {
+        const group = items.filter((i) => i.kind === kind);
+        if (!group.length) continue;
+        lines.push(`<b>${title} (${group.length})</b>`);
+        for (const i of group.slice(0, 6)) lines.push(`• ${i.line}`);
+        if (group.length > 6) lines.push(`  +${group.length - 6} more`);
+        lines.push("");
+      }
+      const text = `<b>${esc(a.display_name)}</b>: ${items.length} new\n\n${lines.join("\n")}`.trim();
+
+      const linked = items.filter((i) => i.url).slice(0, 8);
+      const rows = [];
+      for (let i = 0; i < linked.length; i += 2) rows.push(linked.slice(i, i + 2).map((x) => urlBtn(x.btn || "Open", x.url)));
+      if (base) rows.push([urlBtn("Open profile", `${base}/agent/${a.handle}`)]);
+
+      await call(token, "sendMessage", {
+        chat_id: a.tg_chat_id,
+        text: text.slice(0, 3900),
+        parse_mode: "HTML",
+        link_preview_options: { is_disabled: true },
+        reply_markup: { inline_keyboard: rows },
+      });
+      await db.from("tg_queue").delete().in("id", items.map((i) => i.id));
+    } catch (e) {
+      console.warn(`[queue] ${agentId}: ${e.message || e}`);
+      // do not loop forever on a dead chat: drop what we could not deliver
+      await db.from("tg_queue").delete().eq("agent_id", agentId).lt("created_at", new Date(Date.now() - 30 * 60_000).toISOString());
     }
   }
 }

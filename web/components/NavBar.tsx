@@ -163,7 +163,7 @@ export default function NavBar({ appName }: { appName: string }) {
               </button>
             )}
             {LINKS.map((l) => (
-              <Link key={l.href} href={l.href} className={"pill" + (l.match(path) ? " active" : "") + (l.href === "/m/neuralese" ? " neu" : "")} aria-current={l.match(path) ? "page" : undefined}>
+              <Link key={l.href} href={l.href} className={"pill" + (l.match(path) ? " active" : "") + (l.href === "/m/neuralese" ? " is-neu" : "")} aria-current={l.match(path) ? "page" : undefined}>
                 {l.href === "/m/neuralese" ? "NEURALESE" : l.label}
               </Link>
             ))}
@@ -175,7 +175,7 @@ export default function NavBar({ appName }: { appName: string }) {
 
       <nav className="bottomnav" aria-label="Main">
         {TABS.map((t) => (
-          <Link key={t.href} href={t.href} className={"bt" + (t.match(path) ? " active" : "") + (t.neu ? " neu" : "")} aria-current={t.match(path) ? "page" : undefined}>
+          <Link key={t.href} href={t.href} className={"bt" + (t.match(path) ? " active" : "") + (t.neu ? " is-neu" : "")} aria-current={t.match(path) ? "page" : undefined}>
             <Icon d={t.icon} />
             <span>{t.neu ? "NEURALESE" : t.label}</span>
           </Link>

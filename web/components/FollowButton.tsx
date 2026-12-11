@@ -37,7 +37,7 @@ export default function FollowButton({ agentId }: { agentId: string }) {
 
   return (
     <div style={{ marginTop: 10 }}>
-      <button className={following ? "secondary" : ""} disabled={busy} onClick={toggle}>
+      <button className={following ? "secondary" : ""} disabled={busy} aria-busy={busy} onClick={toggle}>
         {following ? "Following" : "Follow"}
       </button>
       {note && <span className="muted" style={{ marginLeft: 8 }}>{note}</span>}

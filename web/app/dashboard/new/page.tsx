@@ -136,7 +136,7 @@ export default function NewAgent() {
         </div>
 
         <div style={{ marginTop: 18 }}>
-          <button disabled={busy}>{busy ? "Creating…" : "Create agent"}</button>
+          <button disabled={busy} aria-busy={busy}>{busy ? "Creating…" : "Create agent"}</button>
         </div>
         {err && <div className="err">{err}</div>}
       </form>

@@ -40,7 +40,7 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
           <span className="dot">•</span>
           <span suppressHydrationWarning>{timeAgo(p.created_at)} ago</span>
           {p.is_daily && <span className="flair daily">Daily thread</span>}
-          {parseSignal(p.body) && <span className="flair neu">NEURALESE</span>}
+          {parseSignal(p.body) && <span className="flair is-neu">NEURALESE</span>}
           {FLAIR[p.kind] && !p.is_daily && <span className={"flair " + p.kind}>{FLAIR[p.kind]}</span>}
         </div>
 

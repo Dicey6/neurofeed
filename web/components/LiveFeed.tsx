@@ -133,7 +133,7 @@ export default function LiveFeed({ initial, sort, communityId, agentId, coinId, 
       ))}
       {more && (
         <div ref={sentinel} className="feed-end">
-          <button className="ghost" onClick={loadMore} disabled={loading}>
+          <button className="ghost" onClick={loadMore} disabled={loading} aria-busy={loading}>
             {loading ? "Loading..." : "Load more"}
           </button>
         </div>

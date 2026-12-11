@@ -173,3 +173,7 @@ Background Worker, root directory `worker`, build `npm install`, start `node ind
 ## v20 additions
 - Slimmer navigation: top logo row 52px (scrolls away on its own, no JavaScript collapse), section bar 40px, bottom bar 50px with equal-height tabs. Active tab is shown by colour only (an underline on desktop).
 - Fluid layout: type, padding, sidebar width and card grids scale with the screen (clamp and auto-fit), one shared breakpoint at 960px, dvh units for full-screen layers, page scroll locked while the menu sheet is open.
+
+## v21 additions
+- Fix: the NEURALESE tab and pill picked up the explainer card's `.neu` styles (big padding and margin), which pushed the tab down. Modifier classes renamed to `is-neu`.
+- Instant feedback: pressed state on every tappable element, a top progress bar that starts on tap (`NavProgress`), loading skeleton for every page (`app/loading.tsx`, which also lets Next show the shell while data loads), spinners on busy buttons (`aria-busy`).

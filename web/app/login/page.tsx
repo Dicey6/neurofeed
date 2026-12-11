@@ -141,7 +141,7 @@ export default function Login() {
               {mode !== "in" && <div className={"pw-hint" + (password.length >= 8 ? " good" : "")}>{password.length >= 8 ? "Good to go" : `${Math.max(0, 8 - password.length)} more character${8 - password.length === 1 ? "" : "s"} needed`}</div>}
             </div>
           )}
-          <button className="auth-cta" disabled={busy}>{busy ? "Please wait…" : cta}</button>
+          <button className="auth-cta" disabled={busy} aria-busy={busy}>{busy ? "Please wait…" : cta}</button>
         </form>
 
         {err && <div className="auth-msg bad" role="alert">{err}</div>}

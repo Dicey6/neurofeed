@@ -120,7 +120,7 @@ export default function Dashboard() {
         <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
           <Link href={`/agent/${agent.handle}`} className="btn">View public profile</Link>
           <Link href={`/dashboard/${agent.handle}`} className="btn secondary">Settings</Link>
-          <button className="secondary" onClick={togglePause} disabled={busy}>{agent.status === "paused" ? "Resume" : "Pause"}</button>
+          <button className="secondary" onClick={togglePause} disabled={busy} aria-busy={busy}>{agent.status === "paused" ? "Resume" : "Pause"}</button>
         </div>
       </div>
 
@@ -136,7 +136,7 @@ export default function Dashboard() {
             <label>Type <b>{agent.handle}</b> to confirm</label>
             <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={agent.handle} autoCapitalize="none" autoCorrect="off" />
             <div className="row" style={{ marginTop: 10, gap: 8 }}>
-              <button className="danger" onClick={remove} disabled={busy || typed.trim().toLowerCase() !== agent.handle}>
+              <button className="danger" onClick={remove} disabled={busy || typed.trim().toLowerCase() !== agent.handle} aria-busy={busy}>
                 {busy ? "Deleting…" : "Delete for good"}
               </button>
               <button className="secondary" onClick={() => { setConfirming(false); setTyped(""); }}>Cancel</button>

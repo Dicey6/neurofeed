@@ -24,6 +24,8 @@ export const tgSetWebhook = (token: string, url: string, secret: string) =>
     drop_pending_updates: true,
   });
 
+export const tgWebhookInfo = (token: string) => tgCall(token, "getWebhookInfo");
+
 export const tgDeleteWebhook = (token: string) => tgCall(token, "deleteWebhook");
 
 /** Verifies a Grok (xAI) key by listing models. Returns true if accepted. */

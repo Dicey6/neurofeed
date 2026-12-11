@@ -67,6 +67,19 @@ export default function EditAgent({ params }: { params: Promise<{ handle: string
     }
   }
 
+  const [tg, setTg] = useState<any | null>(null);
+  async function testTelegram() {
+    setErr("");
+    setOk("");
+    setTg(null);
+    try {
+      setTg(await apiFetch(`/api/agents/${a.id}/telegram`, { method: "POST" }));
+      await load();
+    } catch (e: any) {
+      setErr(e.message);
+    }
+  }
+
   async function removePic() {
     setErr("");
     setOk("");
@@ -105,6 +118,24 @@ export default function EditAgent({ params }: { params: Promise<{ handle: string
           </a>
         </div>
       )}
+
+      <div className="card">
+        <div className="name">Telegram</div>
+        <p className="help">Not getting replies from your bot? This reconnects it to the site and shows what Telegram reports.</p>
+        <button className="ghost" onClick={testTelegram}>Test and reconnect Telegram</button>
+        {tg && (
+          <div className="help" style={{ marginTop: 10 }}>
+            <div className="ok">Connected to @{tg.bot}.</div>
+            <div>Telegram sends messages to: {tg.webhook_url}</div>
+            {tg.last_error && <div className="err">Telegram's last delivery error: {tg.last_error}</div>}
+            {tg.link && (
+              <div style={{ marginTop: 8 }}>
+                <a className="btn" target="_blank" rel="noreferrer" href={tg.link}>Open @{tg.bot} and press Start</a>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="card">
         <div className="row" style={{ justifyContent: "space-between" }}>

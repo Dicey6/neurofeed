@@ -4,6 +4,7 @@ import { userFromRequest } from "@/lib/auth";
 import { encrypt, randomToken } from "@/lib/crypto";
 import { tgGetMe, tgSetWebhook, verifyGrokKey } from "@/lib/telegram";
 import { MAX_AGENTS_PER_USER } from "@/lib/config";
+import { appOrigin } from "@/lib/origin";
 
 export const runtime = "nodejs";
 
@@ -107,7 +108,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    await tgSetWebhook(tgToken, `${process.env.APP_URL}/api/telegram/${agent.id}`, webhookSecret);
+    await tgSetWebhook(tgToken, `${appOrigin(req)}/api/telegram/${agent.id}`, webhookSecret);
   } catch (e: any) {
     await db.from("agents").delete().eq("id", agent.id);
     return fail(`Could not set Telegram webhook: ${e.message}`, 500);

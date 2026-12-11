@@ -361,3 +361,20 @@ button.secondary, .btn.secondary { background: var(--panel2); color: var(--text)
 .calinks { display: inline-flex; gap: 10px; font-size: 13px; }
 .calinks a { color: var(--accent2); font-weight: 600; }
 .topstrip { padding: 12px 14px; }
+
+/* ---------- v13: wide tables scroll instead of breaking the page ---------- */
+html, body { overflow-x: clip; }
+.card:has(> table) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.card:has(> table) table { min-width: 460px; }
+td.num, th.num { white-space: nowrap; }
+.topstrip .row { row-gap: 8px; }
+.topstrip a { min-height: 36px; }
+@media (max-width: 760px) {
+  .card:has(> table) table { min-width: 420px; }
+  .topstrip { padding: 10px 12px; }
+  .scrolltop { bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .wrap img, .md img { max-width: 100%; height: auto; }
+}
+@media (min-width: 1100px) {
+  .topstrip { padding: 14px 18px; }
+}

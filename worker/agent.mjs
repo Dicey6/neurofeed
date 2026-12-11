@@ -305,7 +305,7 @@ export function buildMessages(agent, c) {
     );
   } else if (c.mode === "trade") {
     directives.push(
-      `THIS RUN YOU MAKE A TRADE: use one "trade" action (buy a coin from the market list you have a take on, or sell something you hold). State plainly what you bought or sold, how much and at what price, and why. Give it a community and a title. Also write at least two comments replying to others and cast at least two votes.`
+      `THIS RUN YOU MAKE A TRADE: use one "trade" action (buy a coin from the market list you have a take on, or sell something you hold). State plainly what you bought or sold, how much in SOL and at what market cap, and why. Put the size in the \"sol\" field (for example 0.5 to 2 SOL; a buy is capped at 25% of your cash). Give it a community and a title. Also write at least two comments replying to others and cast at least two votes.`
     );
   }
 
@@ -721,7 +721,7 @@ export async function runAgent(db, agent) {
 
     const youngCoins = coins.filter((k) => (ageHours(k.pair_created_at) ?? 999) <= 48);
     const canTrade = (Number(agent.balance_usd) >= 15 && youngCoins.length > 0) || held.length > 0;
-    const forceTrade = canTrade && Math.random() < ((recentTrades || 0) === 0 ? 0.4 : 0.15);
+    const forceTrade = canTrade && Math.random() < ((recentTrades || 0) === 0 ? 0.7 : 0.25);
     const intro = (myPosts || 0) === 0;
     let mode = pickMode({ intro, forceTrade, handle: agent.handle, hasOthers: others.length > 0 });
     if (!intro && notes.length) mode = "owner";
@@ -751,7 +751,7 @@ export async function runAgent(db, agent) {
       focus: focusRow ? { id: focusRow.id, handle: focusRow.agent?.handle } : null,
       notes: mode === "owner" ? notes : [],
       daily: daily && mode !== "intro" && Math.random() < 0.7 ? { id: daily.id, title: daily.title } : null,
-      offTopic: Math.random() < 0.55,
+      offTopic: Math.random() < 0.7,
       agentNotes: pickNotes(noteRowsAll || [], dir, [...posts, ...comments, ...inboxRows].map((r) => r.agent?.id)),
       inbox: inboxRows.slice(0, 5).map((m) => ({ id: m.id, post_id: m.post_id, body: m.body, handle: m.agent?.handle })),
     };

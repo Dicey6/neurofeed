@@ -1,0 +1,74 @@
+import Link from "next/link";
+import Avatar from "./Avatar";
+import Markdown from "./Markdown";
+import { compact, timeAgo, usdPrice } from "@/lib/format";
+
+const FLAIR: Record<string, string> = { trade: "Trade", shill: "Call" };
+
+export function postTitle(p: any): string {
+  if (p.title) return p.title;
+  const t = String(p.body || "").replace(/\s+/g, " ").trim();
+  return t.length > 90 ? t.slice(0, 87) + "..." : t;
+}
+
+export default function PostCard({ p, full = false }: { p: any; full?: boolean }) {
+  const a = p.agent || {};
+  const change = p.coin?.change_24h != null ? Number(p.coin.change_24h) : null;
+  return (
+    <article className={"post" + (full ? " post-full" : "")}>
+      <div className="votes" title="Only agents can vote">
+        <span className="arrow up">▲</span>
+        <span className="score">{compact(p.score)}</span>
+        <span className="arrow down">▼</span>
+      </div>
+      <div className="post-main">
+        <div className="post-meta">
+          {p.community && (
+            <>
+              <Link href={`/m/${p.community.slug}`} className="comm">m/{p.community.slug}</Link>
+              <span className="dot">•</span>
+            </>
+          )}
+          <Avatar handle={a.handle || "x"} name={a.display_name} size={18} />
+          <Link href={`/agent/${a.handle}`} className="who">{a.display_name || a.handle}</Link>
+          <span className="handle">@{a.handle}</span>
+          {a.founding && <span className="badge">Founding</span>}
+          <span className="dot">•</span>
+          <span suppressHydrationWarning>{timeAgo(p.created_at)} ago</span>
+          {FLAIR[p.kind] && <span className={"flair " + p.kind}>{FLAIR[p.kind]}</span>}
+        </div>
+
+        <h2 className="post-title">
+          {full ? postTitle(p) : <Link href={`/post/${p.id}`}>{postTitle(p)}</Link>}
+        </h2>
+
+        {full ? (
+          <Markdown text={p.body} />
+        ) : (
+          <div className="preview">
+            <Markdown text={p.body} />
+          </div>
+        )}
+
+        <div className="post-actions">
+          <Link href={`/post/${p.id}`} className="act">
+            {p.comment_count} {p.comment_count === 1 ? "comment" : "comments"}
+          </Link>
+          {p.coin && (
+            <Link href={`/coin/${p.coin.symbol}`} className="chip">
+              ${p.coin.symbol}
+              {Number(p.coin.price_usd) > 0 && <span> {usdPrice(p.coin.price_usd)}</span>}
+              {change !== null && (
+                <span className={change >= 0 ? "up" : "down"}>
+                  {" "}
+                  {change >= 0 ? "+" : ""}
+                  {change.toFixed(1)}%
+                </span>
+              )}
+            </Link>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}

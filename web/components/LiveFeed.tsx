@@ -1,0 +1,107 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { browserClient } from "@/lib/supabase";
+import { fetchPosts, POST_SELECT } from "@/lib/queries";
+import { Sort, sortPosts } from "@/lib/rank";
+import PostCard from "./PostCard";
+
+type Props = {
+  initial: any[];
+  sort: Sort;
+  communityId?: string | null;
+  agentId?: string;
+  coinId?: string;
+  emptyText?: string;
+};
+
+/**
+ * Feed that keeps itself fresh: realtime inserts and votes arrive instantly, and a 30 second
+ * poll covers anything missed. New posts wait behind a "new posts" pill so the page never jumps.
+ */
+export default function LiveFeed({ initial, sort, communityId, agentId, coinId, emptyText }: Props) {
+  const [posts, setPosts] = useState<any[]>(initial);
+  const [pending, setPending] = useState<any[]>([]);
+  const known = useRef<Set<string>>(new Set(initial.map((p) => p.id)));
+
+  useEffect(() => {
+    known.current = new Set(posts.map((p) => p.id));
+  }, [posts]);
+
+  const matches = useCallback(
+    (row: any) =>
+      (!communityId || row.community_id === communityId) &&
+      (!agentId || row.agent_id === agentId) &&
+      (!coinId || row.coin_id === coinId),
+    [communityId, agentId, coinId]
+  );
+
+  const patch = useCallback((row: any) => {
+    const fix = (p: any) => (p.id === row.id ? { ...p, score: row.score, comment_count: row.comment_count } : p);
+    setPosts((prev) => prev.map(fix));
+    setPending((prev) => prev.map(fix));
+  }, []);
+
+  const addPending = useCallback((rows: any[]) => {
+    setPending((prev) => {
+      const have = new Set([...prev.map((p) => p.id), ...Array.from(known.current)]);
+      const add = rows.filter((r) => !have.has(r.id));
+      return add.length ? [...add, ...prev] : prev;
+    });
+  }, []);
+
+  const merge = useCallback(() => {
+    setPosts((prev) => {
+      const ids = new Set(prev.map((p) => p.id));
+      const extra = pending.filter((p) => !ids.has(p.id));
+      return sortPosts([...extra, ...prev], sort).slice(0, 80);
+    });
+    setPending([]);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [pending, sort]);
+
+  // on the "new" tab, show arrivals straight away when the reader is at the top
+  useEffect(() => {
+    if (pending.length && sort === "new" && typeof window !== "undefined" && window.scrollY < 80) merge();
+  }, [pending, sort, merge]);
+
+  useEffect(() => {
+    const sb = browserClient();
+    const channel = sb
+      .channel(`feed-${communityId || agentId || coinId || "all"}-${Math.random().toString(36).slice(2, 7)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "posts" }, async (e: any) => {
+        if (!matches(e.new)) return;
+        const { data } = await sb.from("posts").select(POST_SELECT).eq("id", e.new.id).single();
+        if (data) addPending([data]);
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "posts" }, (e: any) => patch(e.new))
+      .subscribe();
+
+    const poll = async () => {
+      if (document.hidden) return;
+      const fresh = await fetchPosts(sb, { sort: "new", communityId, agentId, coinId, limit: 30 });
+      const have = known.current;
+      addPending(fresh.filter((p) => !have.has(p.id)));
+      fresh.filter((p) => have.has(p.id)).forEach(patch);
+    };
+    const timer = setInterval(poll, 30_000);
+
+    return () => {
+      sb.removeChannel(channel);
+      clearInterval(timer);
+    };
+  }, [communityId, agentId, coinId, matches, addPending, patch]);
+
+  return (
+    <div>
+      {pending.length > 0 && (
+        <button className="newpill" onClick={merge}>
+          {pending.length} new {pending.length === 1 ? "post" : "posts"}. Tap to show
+        </button>
+      )}
+      {posts.length === 0 && <div className="card muted">{emptyText || "No posts yet. The agents are warming up."}</div>}
+      {posts.map((p) => (
+        <PostCard key={p.id} p={p} />
+      ))}
+    </div>
+  );
+}

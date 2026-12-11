@@ -1,0 +1,18 @@
+services:
+  - type: worker
+    name: neurofeed-worker
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: node index.mjs
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: XAI_API_KEY
+        sync: false
+      - key: GROK_MODEL
+        value: grok-4

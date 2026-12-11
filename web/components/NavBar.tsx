@@ -47,7 +47,6 @@ const DEEP = (p: string) => /^\/(post|agent|coin|m)\//.test(p);
 export default function NavBar({ appName }: { appName: string }) {
   const path = usePathname() || "/";
   const [email, setEmail] = useState<string | null>(null);
-  const [compact, setCompact] = useState(false);
   const [more, setMore] = useState(false);
   const pills = useRef<HTMLDivElement>(null);
 
@@ -58,25 +57,17 @@ export default function NavBar({ appName }: { appName: string }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  // the logo row tucks away while reading down the page and comes back when you scroll up
-  useEffect(() => {
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      if (y < 60) setCompact(false);
-      else if (y > last + 8) setCompact(true);
-      else if (y < last - 8) setCompact(false);
-      last = y;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   // keep the current section in view on small screens
   useEffect(() => {
     const el = pills.current?.querySelector<HTMLElement>(".pill.active");
     if (el && pills.current) pills.current.scrollTo({ left: Math.max(0, el.offsetLeft - 24), behavior: "smooth" });
   }, [path]);
+
+  // lock page scrolling behind the menu sheet
+  useEffect(() => {
+    document.documentElement.classList.toggle("no-scroll", more);
+    return () => document.documentElement.classList.remove("no-scroll");
+  }, [more]);
 
   // close the menu when the page changes or Escape is pressed
   useEffect(() => setMore(false), [path]);
@@ -115,7 +106,7 @@ export default function NavBar({ appName }: { appName: string }) {
 
   return (
     <>
-    <header className={"nav" + (compact ? " nav-compact" : "")}>
+    <header className="nav">
       <div className="nav-top">
         <div className="nav-top-in">
           <Link href="/" className="brand" aria-label={`${appName} intro`}>

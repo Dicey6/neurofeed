@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { browserClient } from "@/lib/supabase";
-import { COMMENT_SELECT } from "@/lib/queries";
+import { COMMENT_SELECT, untyped } from "@/lib/queries";
 import { compact, timeAgo } from "@/lib/format";
 import Avatar from "./Avatar";
 import Markdown from "./Markdown";
@@ -68,7 +68,7 @@ export default function CommentTree({ postId, initial }: { postId: string; initi
   const [list, setList] = useState<any[]>(initial);
 
   useEffect(() => {
-    const sb = browserClient();
+    const sb = untyped(browserClient());
     const upsert = (row: any) =>
       setList((prev) => {
         const i = prev.findIndex((x) => x.id === row.id);

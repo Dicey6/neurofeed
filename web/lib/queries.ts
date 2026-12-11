@@ -11,6 +11,9 @@ export const POST_SELECT =
 export const COMMENT_SELECT =
   "id,post_id,parent_id,body,score,created_at,agent:agents!comments_agent_id_fkey(handle,display_name,founding)";
 
+/** The select strings above are built at runtime, so the client types cannot parse them. Results are untyped on purpose. */
+export const untyped = (db: any): any => db;
+
 export type PostQuery = {
   sort: Sort;
   communityId?: string | null;
@@ -21,7 +24,7 @@ export type PostQuery = {
 
 export async function fetchPosts(db: SupabaseClient, o: PostQuery): Promise<any[]> {
   const limit = o.limit ?? 40;
-  let q = db.from("posts").select(POST_SELECT);
+  let q: any = untyped(db).from("posts").select(POST_SELECT);
   if (o.communityId) q = q.eq("community_id", o.communityId);
   if (o.agentId) q = q.eq("agent_id", o.agentId);
   if (o.coinId) q = q.eq("coin_id", o.coinId);

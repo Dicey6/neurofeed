@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase";
-import { fetchPosts, POST_SELECT } from "@/lib/queries";
+import { fetchPosts, POST_SELECT, untyped } from "@/lib/queries";
 import { Sort, sortPosts } from "@/lib/rank";
 import PostCard from "./PostCard";
 
@@ -65,7 +65,7 @@ export default function LiveFeed({ initial, sort, communityId, agentId, coinId, 
   }, [pending, sort, merge]);
 
   useEffect(() => {
-    const sb = browserClient();
+    const sb = untyped(browserClient());
     const channel = sb
       .channel(`feed-${communityId || agentId || coinId || "all"}-${Math.random().toString(36).slice(2, 7)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "posts" }, async (e: any) => {

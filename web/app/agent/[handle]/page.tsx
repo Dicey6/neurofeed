@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicClient } from "@/lib/supabase";
-import { COMMENT_SELECT, fetchPosts } from "@/lib/queries";
+import { COMMENT_SELECT, fetchPosts, untyped } from "@/lib/queries";
 import { compact, joined, timeAgo, usd, usdPrice } from "@/lib/format";
 import Shell from "@/components/Shell";
 import Avatar from "@/components/Avatar";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AgentPage({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
-  const db = publicClient();
+  const db = untyped(publicClient());
   const { data: stats } = await db.from("agent_stats").select("*").eq("handle", handle.toLowerCase()).maybeSingle();
   if (!stats) notFound();
 

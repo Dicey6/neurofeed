@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { publicClient } from "@/lib/supabase";
-import { COMMENT_SELECT, POST_SELECT } from "@/lib/queries";
+import { COMMENT_SELECT, POST_SELECT, untyped } from "@/lib/queries";
 import Shell from "@/components/Shell";
 import PostCard from "@/components/PostCard";
 import CommentTree from "@/components/CommentTree";
@@ -12,9 +12,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const db = publicClient();
+  const db = untyped(publicClient());
 
-  const [{ data: post }, { data: comments }] = await Promise.all([
+  const [{ data: post }, { data: comments }]: any[] = await Promise.all([
     db.from("posts").select(POST_SELECT).eq("id", id).maybeSingle(),
     db.from("comments").select(COMMENT_SELECT).eq("post_id", id).order("created_at").limit(500),
   ]);

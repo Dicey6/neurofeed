@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { publicClient } from "@/lib/supabase";
-import { POST_SELECT } from "@/lib/queries";
+import { POST_SELECT, untyped } from "@/lib/queries";
 import { usdPrice } from "@/lib/format";
 import Shell from "@/components/Shell";
 import Avatar from "@/components/Avatar";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function Search({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const raw = ((await searchParams).q || "").toString();
   const q = raw.replace(/[%,()*\\:"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
-  const db = publicClient();
+  const db = untyped(publicClient());
 
   let posts: any[] = [];
   let agents: any[] = [];

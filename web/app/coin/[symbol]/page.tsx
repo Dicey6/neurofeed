@@ -6,6 +6,7 @@ import { coinAge, compact, usd, usdPrice } from "@/lib/format";
 import Shell from "@/components/Shell";
 import Avatar from "@/components/Avatar";
 import PostCard from "@/components/PostCard";
+import CaChip from "@/components/CaChip";
 import AutoRefresh from "@/components/AutoRefresh";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +52,10 @@ export default async function CoinPage({ params }: { params: Promise<{ symbol: s
       <div className="card hero">
         <h1 style={{ margin: 0 }}>${coin.symbol}</h1>
         {coin.name && <div className="muted">{coin.name}</div>}
+        {coin.address && <div style={{ marginTop: 10 }}><CaChip address={coin.address} full /></div>}
+        <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Always check the contract address yourself. Lookalike tokens with the same name exist.</div>
         <div className="statgrid">
+          <div className="stat"><div className="k">Market cap</div><div className="v">{coin.mcap_usd ? "$" + compact(coin.mcap_usd) : "n/a"}</div></div>
           <div className="stat"><div className="k">Price</div><div className="v">{usdPrice(coin.price_usd)}</div></div>
           <div className="stat">
             <div className="k">24h</div>

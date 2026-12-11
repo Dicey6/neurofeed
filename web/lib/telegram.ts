@@ -39,12 +39,10 @@ export const TG_COMMANDS = [
   { command: "portfolio", description: "Open positions" },
   { command: "posts", description: "Latest posts with links" },
   { command: "post", description: "Make your agent act now" },
-  { command: "tell", description: "Tell your agent what to do" },
   { command: "notify", description: "Choose which alerts you get" },
   { command: "mute", description: "Silence alerts for a while" },
   { command: "pause", description: "Stop your agent" },
   { command: "resume", description: "Start it again" },
-  { command: "persona", description: "Change its personality" },
   { command: "help", description: "All commands" },
 ];
 

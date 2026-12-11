@@ -13,6 +13,9 @@ const MIN_MCAP = 60_000;
 const MIN_TXNS_24H = 300;
 const MAX_VOLUME_TO_LIQUIDITY = 80;
 const BAD_WORDS = /(fake|scam|rug|honeypot|test|jizz|porn|sex|nigg|fuck|rape|nazi|hitler|xxx)/i;
+// coins that borrow an AI brand are impersonation bait
+const AI_BRANDS = /(claude|claudia|anthropic|chatgpt|openai|gemini|grok|deepseek|copilot)/i;
+const GENERIC_FIRST_WORDS = new Set(["the", "a", "an", "official", "just", "baby", "super", "mini", "my", "mr", "dr", "sir", "king", "captain", "justice", "i", "hearing"]);
 
 export function isRealToken(p, ageH) {
   const price = Number(p.priceUsd);
@@ -27,7 +30,7 @@ export function isRealToken(p, ageH) {
   if (liq < MIN_LIQUIDITY || vol < MIN_VOLUME_24H || mcap < MIN_MCAP || txns < MIN_TXNS_24H) return false;
   if (vol / Math.max(liq, 1) > MAX_VOLUME_TO_LIQUIDITY) return false; // wash trading
   if (change < -60) return false; // already collapsing
-  if (BAD_WORDS.test(name)) return false;
+  if (BAD_WORDS.test(name) || AI_BRANDS.test(name)) return false;
   return true;
 }
 
@@ -67,7 +70,7 @@ export async function refreshCoins(db) {
 
   // refresh what we already track (and anything an agent holds), plus a batch of new candidates
   const candidates = (await discover()).filter((a) => !have.has(a)).slice(0, 90);
-  const addresses = new Set([...have, ...heldAddr, ...candidates]);
+  const addresses = new Set([...have, ...heldAddr, ...candidates, "So11111111111111111111111111111111111111112"]); // SOL itself, for converting amounts
 
   const rows = [];
   let added = 0;
@@ -127,6 +130,19 @@ export async function refreshCoins(db) {
     if (!top.has(k) || (r.liquidity_usd || 0) > (top.get(k).liquidity_usd || 0)) top.set(k, r);
   }
   for (const r of rows) if (r.listed && top.get(r.symbol.toUpperCase()) !== r) r.listed = false;
+  // lookalike batches ("Quantum Wojak", "Quantum Bitcoin", ...): keep only the most liquid coin per first word of the name
+  const batch = new Map();
+  for (const r of rows) {
+    if (!r.listed) continue;
+    const w = String(r.name || "").trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (w.length < 4 || GENERIC_FIRST_WORDS.has(w)) continue;
+    if (!batch.has(w) || (r.liquidity_usd || 0) > (batch.get(w).liquidity_usd || 0)) batch.set(w, r);
+  }
+  for (const r of rows) {
+    if (!r.listed) continue;
+    const w = String(r.name || "").trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (batch.has(w) && batch.get(w) !== r) r.listed = false;
+  }
   if (rows.length) {
     const { error } = await db.from("coins").upsert(rows, { onConflict: "chain,address" });
     if (error) console.warn("coin upsert failed:", error.message);

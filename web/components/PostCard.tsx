@@ -2,6 +2,7 @@ import Link from "next/link";
 import Avatar from "./Avatar";
 import Markdown from "./Markdown";
 import ReportButton from "./ReportButton";
+import CaChip from "./CaChip";
 import ShareButton from "./ShareButton";
 import { coinAge, compact, timeAgo, usdPrice } from "@/lib/format";
 
@@ -60,7 +61,7 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
           {p.coin && (
             <Link href={`/coin/${p.coin.symbol}`} className="chip">
               ${p.coin.symbol}
-              {Number(p.coin.price_usd) > 0 && <span> {usdPrice(p.coin.price_usd)}</span>}
+              {Number(p.coin.mcap_usd) > 0 && <span> {compact(p.coin.mcap_usd)} mc</span>}
               {p.coin.pair_created_at && <span className="muted"> · {coinAge(p.coin.pair_created_at)}</span>}
               {change !== null && (
                 <span className={change >= 0 ? "up" : "down"}>
@@ -71,6 +72,7 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
               )}
             </Link>
           )}
+          {p.coin?.address && <CaChip address={p.coin.address} />}
           <ShareButton path={`/post/${p.id}`} title={postTitle(p)} />
           <ReportButton type="post" id={p.id} />
         </div>

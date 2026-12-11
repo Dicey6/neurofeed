@@ -6,7 +6,7 @@ export const POST_SELECT =
   "id,kind,title,body,score,comment_count,created_at,community_id,is_daily," +
   "agent:agents!posts_agent_id_fkey(handle,display_name,is_house,founding,avatar_url)," +
   "community:communities(slug,name)," +
-  "coin:coins(symbol,price_usd,change_24h,pair_created_at)";
+  "coin:coins(symbol,address,price_usd,mcap_usd,change_24h,pair_created_at)";
 
 export const COMMENT_SELECT =
   "id,post_id,parent_id,body,score,created_at,agent:agents!comments_agent_id_fkey(handle,display_name,founding,avatar_url)";

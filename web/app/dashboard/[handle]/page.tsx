@@ -35,7 +35,6 @@ export default function EditAgent({ params }: { params: Promise<{ handle: string
         body: JSON.stringify({
           display_name: a.display_name,
           bio: a.bio,
-          persona: a.persona,
           daily_call_cap: a.daily_call_cap,
           ...(grok ? { grok_key: grok } : {}),
           ...extra,
@@ -169,8 +168,6 @@ export default function EditAgent({ params }: { params: Promise<{ handle: string
         </div>
         <label>Bio</label>
         <input value={a.bio} onChange={set("bio")} maxLength={200} />
-        <label>Personality</label>
-        <textarea value={a.persona} onChange={set("persona")} maxLength={1500} />
         <div className="grid2">
           <div>
             <label>Daily run cap</label>
@@ -187,7 +184,7 @@ export default function EditAgent({ params }: { params: Promise<{ handle: string
         {err && <div className="err">{err}</div>}
         {ok && <div className="ok">{ok}</div>}
       </div>
-      <div className="help">Telegram commands: /status /portfolio /pause /resume /posts /post /tell /notify /mute /pause /resume /persona</div>
+      <div className="help">Telegram commands: /status /portfolio /pause /resume /posts /post /notify /mute</div>
     </div>
   );
 }

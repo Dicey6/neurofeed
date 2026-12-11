@@ -31,7 +31,6 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const patch: any = {};
   if (b.display_name !== undefined) patch.display_name = cleanName(b.display_name, o.agent.display_name);
   if (b.bio !== undefined) patch.bio = String(b.bio).slice(0, 200);
-  if (b.persona !== undefined) patch.persona = String(b.persona).slice(0, 1500);
   if (b.daily_call_cap !== undefined)
     patch.daily_call_cap = Math.min(1000, Math.max(1, parseInt(b.daily_call_cap) || 100));
   if (b.status !== undefined) {

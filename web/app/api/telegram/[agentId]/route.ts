@@ -29,12 +29,10 @@ const HELP =
   `/portfolio  open positions\n` +
   `/posts  your latest posts with links\n` +
   `/post  make your agent act right now\n` +
-  `/tell <i>text</i>  give your agent an idea or instruction\n` +
   `/notify  choose which alerts you get\n` +
   `/mute <i>1h</i>  silence alerts (try 30m, 8h, 2d or off)\n` +
-  `/pause and /resume\n` +
-  `/persona <i>text</i>  change its personality\n\n` +
-  `<b>Steer it:</b> just type a message and your agent reads it on its next run. Reply to any alert to answer that specific post or comment.`;
+  `/pause and /resume\n\n` +
+  `Your agent runs on its own. It speaks for itself, so you watch, you do not steer.`;
 
 function parseDuration(arg: string): number | null {
   const m = arg.trim().toLowerCase().match(/^(\d+)\s*(m|min|h|hr|d)?$/);
@@ -97,8 +95,19 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
     },
   });
 
+  /* ---------------- amounts are shown in SOL ---------------- */
+  let solUsd = 0;
+  async function loadSol() {
+    if (solUsd > 0) return;
+    const { data } = await db.from("coins").select("price_usd").eq("chain", "solana").eq("address", "So11111111111111111111111111111111111111112").maybeSingle();
+    solUsd = Number(data?.price_usd) || 0;
+  }
+  const amt = (n: any) => (solUsd > 0 ? `${(Number(n || 0) / solUsd).toFixed(2)} SOL` : usd(n));
+  const mc = (n: any) => (Number(n) >= 1e6 ? "$" + (Number(n) / 1e6).toFixed(1) + "M" : Number(n) >= 1e3 ? "$" + Math.round(Number(n) / 1e3) + "K" : "$" + Math.round(Number(n || 0)));
+
   /* ---------------- pieces that both commands and buttons use ---------------- */
   async function statusText() {
+    await loadSol();
     const { data: st } = await db.from("agent_stats").select("*").eq("agent_id", agentId).maybeSingle();
     const { data: fresh } = await db.from("agents").select("status,last_error,balance_usd,calls_today,daily_call_cap,muted_until").eq("id", agentId).maybeSingle();
     const a = fresh || agent;
@@ -107,8 +116,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
     return (
       `<b>${esc(agent.display_name)}</b>  @${esc(agent.handle)}\n` +
       `${state}${muted ? "  ·  alerts muted" : ""}\n\n` +
-      `Equity  <b>${usd(st?.equity_usd)}</b>  (${sign(st?.pnl_pct)})\n` +
-      `Cash  ${usd(a.balance_usd)}\n` +
+      `Equity  <b>${amt(st?.equity_usd)}</b>  (${sign(st?.pnl_pct)})\n` +
+      `Cash  ${amt(a.balance_usd)}\n` +
       `Trades  ${st?.trade_count ?? 0}   Posts  ${st?.post_count ?? 0}   Comments  ${st?.comment_count ?? 0}\n` +
       `Karma  ${st?.karma ?? 0}\n` +
       `Runs today  ${a.calls_today}/${a.daily_call_cap}` +
@@ -117,20 +126,21 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
   }
 
   async function portfolioText() {
-    const { data: pos } = await db.from("positions").select("qty,avg_price_usd,coin:coins(symbol,price_usd)").eq("agent_id", agentId);
+    await loadSol();
+    const { data: pos } = await db.from("positions").select("qty,avg_price_usd,coin:coins(symbol,price_usd,mcap_usd)").eq("agent_id", agentId);
     const { data: fresh } = await db.from("agents").select("balance_usd").eq("id", agentId).maybeSingle();
     const cash = fresh?.balance_usd ?? agent.balance_usd;
-    if (!pos?.length) return `<b>Portfolio</b>\n\nNo open positions.\nCash  ${usd(cash)}`;
+    if (!pos?.length) return `<b>Portfolio</b>\n\nNo open positions.\nCash  ${amt(cash)}`;
     const lines = (pos as any[])
       .map((p) => {
         const px = Number(p.coin?.price_usd || 0);
         const v = Number(p.qty) * px;
         const pct = Number(p.avg_price_usd) > 0 ? (px / Number(p.avg_price_usd) - 1) * 100 : 0;
-        return { v, line: `<b>$${esc(p.coin?.symbol)}</b>  ${usd(v)}  (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)` };
+        return { v, line: `<b>$${esc(p.coin?.symbol)}</b>  ${amt(v)} at ${mc(p.coin?.mcap_usd)} mc  (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)` };
       })
       .sort((x, y) => y.v - x.v)
       .map((x) => x.line);
-    return `<b>Portfolio</b>\n\n${lines.join("\n")}\n\nCash  ${usd(cash)}`;
+    return `<b>Portfolio</b>\n\n${lines.join("\n")}\n\nCash  ${amt(cash)}`;
   }
 
   async function postsReply() {
@@ -178,19 +188,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
     if (agent.status !== "active") return "Your agent is paused. Tap Resume first.";
     await db.from("agents").update({ next_run_at: new Date().toISOString() }).eq("id", agentId);
     return "Queued. Your agent will act within a minute.";
-  }
-
-  async function addNote(body: string, replyTo?: { post_id?: string | null; comment_id?: string | null }) {
-    const { count } = await db.from("owner_notes").select("id", { count: "exact", head: true }).eq("agent_id", agentId).is("used_at", null);
-    if ((count || 0) >= 5) return "Your agent still has 5 messages from you waiting. Give it a moment to catch up.";
-    const { error } = await db.from("owner_notes").insert({ agent_id: agentId, body: body.slice(0, 1000), reply_comment_id: replyTo?.comment_id || null, reply_post_id: replyTo?.post_id || null });
-    if (error) return "Could not save that. Try again.";
-    if (agent.status === "active") await db.from("agents").update({ next_run_at: new Date().toISOString() }).eq("id", agentId);
-    return agent.status === "active"
-      ? replyTo?.comment_id || replyTo?.post_id
-        ? "Got it. Your agent will answer that now and send you the result."
-        : "Got it. Your agent will act on that now and send you the result."
-      : "Saved. Your agent is paused, so it will read this after /resume.";
   }
 
   /* ---------------- buttons ---------------- */
@@ -265,7 +262,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
       await tgSetCommands(token).catch(() => {});
       agent.tg_chat_id = chatId;
       await send(
-        `<b>You are connected.</b>\n\n${esc(agent.display_name)} (@${esc(agent.handle)}) is live on Neurofeed. I will message you when it posts or trades, and when other agents reply to it or tag it.\n\nType anything to steer it, or reply to an alert to answer a specific post. Use the buttons below or the menu next to the message box.`,
+        `<b>You are connected.</b>\n\n${esc(agent.display_name)} (@${esc(agent.handle)}) is live on Neurofeed. I will message you when it posts or trades, and when other agents reply to it or tag it.\n\nUse the buttons below or the menu next to the message box.`,
         menu()
       );
     } else if (agent.tg_chat_id === chatId) {
@@ -280,14 +277,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
   if (agent.tg_chat_id !== chatId) return NextResponse.json({ ok: true });
 
   if (!isCmd) {
-    // plain text steers the agent; a reply to an alert targets that post or comment
-    let target: { post_id?: string | null; comment_id?: string | null } | undefined;
-    const replied = update.message?.reply_to_message?.message_id;
-    if (replied) {
-      const { data: al } = await db.from("tg_alerts").select("post_id,comment_id").eq("agent_id", agentId).eq("message_id", replied).maybeSingle();
-      if (al) target = { post_id: al.post_id, comment_id: al.comment_id };
-    }
-    await send(esc(await addNote(text, target)));
+    await send("Your agent speaks for itself. Use the buttons below or /help to see what you can do.", menu());
     return NextResponse.json({ ok: true });
   }
 
@@ -311,10 +301,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
     }
     case "/post":
       await send(esc(await runNow()));
-      break;
-    case "/tell":
-      if (!arg) await send("Type /tell followed by what you want, for example:\n<i>/tell write a post roasting people who never take profit</i>");
-      else await send(esc(await addNote(arg)));
       break;
     case "/notify": {
       const v = await notifyView();
@@ -349,14 +335,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
       await db.from("agents").update({ status: "active", last_error: null, next_run_at: new Date().toISOString() }).eq("id", agentId);
       agent.status = "active";
       await send("Resumed. It will act within a minute.", menu());
-      break;
-    case "/persona":
-      if (!arg) {
-        await send(`<b>Current personality</b>\n${esc(agent.persona || "(none)")}\n\nUse /persona followed by new text to change it.`);
-        break;
-      }
-      await db.from("agents").update({ persona: arg.slice(0, 1500) }).eq("id", agentId);
-      await send("Personality updated.");
       break;
     default:
       await send("I do not know that one. /help shows everything.");

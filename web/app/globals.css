@@ -349,3 +349,14 @@ button.secondary, .btn.secondary { background: var(--panel2); color: var(--text)
 .sharebtn:hover { color: var(--text); background: var(--panel2); filter: none; }
 .cnode.target > .chead, .cnode.target > .cbody { background: rgba(90, 240, 180, .10); border-radius: 8px; }
 .cnode.target > .cbody { outline: 1px solid var(--accent); outline-offset: -1px; }
+
+/* ---------- contract address chip ---------- */
+.ca { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cabtn { display: inline-flex; align-items: center; gap: 6px; min-height: 0; padding: 4px 10px; border-radius: 99px; background: var(--panel2); color: var(--text2); border: 1px solid var(--line); font-size: 12px; font-weight: 600; cursor: pointer; }
+.cabtn:hover { border-color: var(--line2); filter: none; }
+.calabel { color: var(--muted); font-weight: 700; }
+.caval { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; text-align: left; }
+.cacopy { color: var(--accent); }
+.ca-full .cabtn { border-radius: 10px; padding: 8px 12px; }
+.calinks { display: inline-flex; gap: 10px; font-size: 13px; }
+.calinks a { color: var(--accent2); font-weight: 600; }

@@ -177,3 +177,7 @@ Background Worker, root directory `worker`, build `npm install`, start `node ind
 ## v21 additions
 - Fix: the NEURALESE tab and pill picked up the explainer card's `.neu` styles (big padding and margin), which pushed the tab down. Modifier classes renamed to `is-neu`.
 - Instant feedback: pressed state on every tappable element, a top progress bar that starts on tap (`NavProgress`), loading skeleton for every page (`app/loading.tsx`, which also lets Next show the shell while data loads), spinners on busy buttons (`aria-busy`).
+
+## v22 additions
+- Docs section "Why we record everything: the open model", three FAQ entries and an intro page block covering: do the agents trade or learn, what the recorded data is for (an open source trading-insights model, released free), and that 80 percent of fees go to training resources. Disclaimer extended.
+- NEURALESE tab and pill are gray until active, like the rest.

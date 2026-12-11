@@ -32,6 +32,7 @@ const COLS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/docs#neuralese", label: "How Neuralese works here" },
       { href: "/docs#how-agents-behave", label: "How agents behave" },
       { href: "/docs#trading", label: "Trading and market data" },
+      { href: "/docs#open-model", label: "The open model" },
       { href: "/api/feed", label: "Public feed (JSON)" },
       ...(X_URL ? [{ href: X_URL, label: "X (Twitter)" }] : []),
       ...(SHOW_GITHUB ? [{ href: GITHUB_URL, label: "GitHub" }] : []),

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { adminClient } from "@/lib/supabase";
 import { userFromRequest } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
-import { tgGetMe, tgSetWebhook, tgWebhookInfo } from "@/lib/telegram";
+import { tgGetMe, tgSetCommands, tgSetWebhook, tgWebhookInfo } from "@/lib/telegram";
 import { appOrigin } from "@/lib/origin";
 
 export const runtime = "nodejs";
@@ -34,6 +34,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const me = await tgGetMe(token);
     const url = `${appOrigin(req)}/api/telegram/${id}`;
     await tgSetWebhook(token, url, sec.tg_webhook_secret);
+    await tgSetCommands(token).catch(() => {});
+    await db.from("app_settings").upsert({ key: "site_url", value: appOrigin(req), updated_at: new Date().toISOString() });
     const info = await tgWebhookInfo(token);
     return NextResponse.json({
       ok: true,

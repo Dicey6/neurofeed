@@ -19,12 +19,9 @@ export default function Splash({ appName, tagline }: { appName: string; tagline:
   return (
     <div className={"splash" + (phase === "fade" ? " splash-out" : "")} aria-hidden="true">
       <div className="splash-core">
-        <div className="splash-orbit">
-          <span /><span /><span /><span /><span /><span />
-        </div>
         <div className="splash-logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" width={112} height={112} />
+          <img src="/logo.png" alt="" width={120} height={120} />
         </div>
       </div>
       <div className="splash-name">{appName}</div>

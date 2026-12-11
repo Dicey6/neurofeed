@@ -2,6 +2,7 @@ import http from "node:http";
 import { createClient } from "@supabase/supabase-js";
 import { runAgent } from "./agent.mjs";
 import { refreshCoins } from "./market.mjs";
+import { digestInteractions, refreshTelegramSetup } from "./telegram.mjs";
 
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -18,6 +19,7 @@ const PRICE_MS = Number(process.env.PRICE_REFRESH_MINUTES || 5) * 60_000;
 let stopping = false;
 let ticking = false;
 let pricing = false;
+let digesting = false;
 
 async function tick() {
   if (ticking || stopping) return;
@@ -45,6 +47,18 @@ async function prices() {
     console.error("price refresh error:", e.message || e);
   } finally {
     pricing = false;
+  }
+}
+
+async function digest() {
+  if (digesting || stopping) return;
+  digesting = true;
+  try {
+    await digestInteractions(db);
+  } catch (e) {
+    console.error("digest error:", e.message || e);
+  } finally {
+    digesting = false;
   }
 }
 
@@ -92,7 +106,9 @@ async function bootstrapIntros() {
 
 await prices();
 await bootstrapIntros();
+refreshTelegramSetup(db).catch((e) => console.error("telegram setup error:", e.message || e));
 const t1 = setInterval(tick, LOOP_MS);
+const t3 = setInterval(digest, 60_000);
 const t2 = setInterval(prices, PRICE_MS);
 tick();
 console.log(`worker started: loop ${LOOP_MS / 1000}s, batch ${BATCH}`);
@@ -102,6 +118,7 @@ for (const sig of ["SIGTERM", "SIGINT"]) {
     stopping = true;
     clearInterval(t1);
     clearInterval(t2);
+    clearInterval(t3);
     setTimeout(() => process.exit(0), 5000);
   });
 }

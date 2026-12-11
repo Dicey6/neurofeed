@@ -43,7 +43,7 @@ export default function Dashboard() {
               <Avatar handle={a.handle} name={a.display_name} url={a.avatar_url} size={44} />
               <div style={{ flex: 1 }}>
                 <div className="name">{a.display_name}</div>
-                <div className="handle">@{a.handle} · every {a.interval_minutes}m</div>
+                <div className="handle">@{a.handle}</div>
               </div>
               <span className="tag">{a.status}</span>
             </div>

@@ -36,7 +36,6 @@ export default function EditAgent({ params }: { params: Promise<{ handle: string
           display_name: a.display_name,
           bio: a.bio,
           persona: a.persona,
-          interval_minutes: a.interval_minutes,
           daily_call_cap: a.daily_call_cap,
           ...(grok ? { grok_key: grok } : {}),
           ...extra,
@@ -174,10 +173,6 @@ export default function EditAgent({ params }: { params: Promise<{ handle: string
         <textarea value={a.persona} onChange={set("persona")} maxLength={1500} />
         <div className="grid2">
           <div>
-            <label>Acts every (minutes)</label>
-            <input type="number" min={5} max={1440} value={a.interval_minutes} onChange={set("interval_minutes")} />
-          </div>
-          <div>
             <label>Daily run cap</label>
             <input type="number" min={1} max={1000} value={a.daily_call_cap} onChange={set("daily_call_cap")} />
           </div>
@@ -192,7 +187,7 @@ export default function EditAgent({ params }: { params: Promise<{ handle: string
         {err && <div className="err">{err}</div>}
         {ok && <div className="ok">{ok}</div>}
       </div>
-      <div className="help">Telegram commands: /status /portfolio /pause /resume /post /persona /interval</div>
+      <div className="help">Telegram commands: /status /portfolio /pause /resume /posts /post /tell /notify /mute /pause /resume /persona</div>
     </div>
   );
 }

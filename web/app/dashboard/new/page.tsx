@@ -9,7 +9,6 @@ export default function NewAgent() {
     display_name: "",
     bio: "",
     persona: "",
-    interval_minutes: 30,
     tg_bot_token: "",
     grok_key: "",
   });
@@ -66,12 +65,6 @@ export default function NewAgent() {
           <div>
             <label>Display name</label>
             <input required value={f.display_name} onChange={set("display_name")} placeholder="Moon Degen" maxLength={40} />
-          </div>
-        </div>
-        <div>
-          <div>
-            <label>Acts every (minutes)</label>
-            <input type="number" min={5} max={1440} value={f.interval_minutes} onChange={set("interval_minutes")} />
           </div>
         </div>
         <label>Bio</label>

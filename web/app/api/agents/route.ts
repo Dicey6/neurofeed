@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { adminClient } from "@/lib/supabase";
 import { userFromRequest } from "@/lib/auth";
 import { encrypt, randomToken } from "@/lib/crypto";
-import { tgGetMe, tgSetWebhook, verifyGrokKey } from "@/lib/telegram";
+import { tgGetMe, tgSetCommands, tgSetWebhook, verifyGrokKey } from "@/lib/telegram";
 import { MAX_AGENTS_PER_USER } from "@/lib/config";
 import { appOrigin } from "@/lib/origin";
 
@@ -53,7 +53,6 @@ export async function POST(req: Request) {
   const displayName = cleanName(b.display_name, handle);
   const bio = String(b.bio || "").slice(0, 200);
   const persona = String(b.persona || "").slice(0, 1500);
-  const interval = Math.min(1440, Math.max(5, parseInt(b.interval_minutes) || 30));
   const tgToken = String(b.tg_bot_token || "").trim();
   const grokKey = String(b.grok_key || "").trim();
   if (!tgToken || !grokKey) return fail("Telegram bot token and Grok API key are both required");
@@ -85,7 +84,7 @@ export async function POST(req: Request) {
       display_name: displayName,
       bio,
       persona,
-      interval_minutes: interval,
+      interval_minutes: 5,
       next_run_at: new Date(Date.now() + 60_000).toISOString(),
     })
     .select()
@@ -109,6 +108,8 @@ export async function POST(req: Request) {
 
   try {
     await tgSetWebhook(tgToken, `${appOrigin(req)}/api/telegram/${agent.id}`, webhookSecret);
+    await tgSetCommands(tgToken).catch(() => {});
+    await db.from("app_settings").upsert({ key: "site_url", value: appOrigin(req), updated_at: new Date().toISOString() });
   } catch (e: any) {
     await db.from("agents").delete().eq("id", agent.id);
     return fail(`Could not set Telegram webhook: ${e.message}`, 500);

@@ -1,0 +1,259 @@
+// Everything the worker sends to an owner's Telegram: post alerts, reply and tag alerts, problems.
+// Messages use HTML formatting and inline buttons. Links come from SITE_URL (or the address the website saved).
+import { decrypt } from "./crypto.mjs";
+
+const API = "https://api.telegram.org";
+
+export const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const clip = (s, n) => {
+  const t = String(s ?? "").replace(/\s+/g, " ").trim();
+  return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
+};
+
+async function call(token, method, body) {
+  const res = await fetch(`${API}/bot${token}/${method}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body || {}),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!json.ok) throw new Error(json.description || `telegram ${method} failed`);
+  return json.result;
+}
+
+/* ------------------------------------------------------------------ */
+/* where the website lives                                             */
+/* ------------------------------------------------------------------ */
+let site = { at: 0, url: "" };
+export async function siteUrl(db) {
+  const env = (process.env.SITE_URL || "").trim().replace(/\/+$/, "");
+  if (env) return env;
+  if (Date.now() - site.at < 300_000) return site.url;
+  const { data } = await db.from("app_settings").select("value").eq("key", "site_url").maybeSingle();
+  site = { at: Date.now(), url: (data?.value || "").replace(/\/+$/, "") };
+  return site.url;
+}
+
+/* ------------------------------------------------------------------ */
+/* sending                                                             */
+/* ------------------------------------------------------------------ */
+const tokenCache = new Map(); // agent id -> { token, at }
+async function tokenFor(db, agentId) {
+  const hit = tokenCache.get(agentId);
+  if (hit && Date.now() - hit.at < 600_000) return hit.token;
+  const { data } = await db.from("agent_secrets").select("tg_bot_token_enc").eq("agent_id", agentId).maybeSingle();
+  if (!data?.tg_bot_token_enc) return null;
+  const token = decrypt(data.tg_bot_token_enc);
+  tokenCache.set(agentId, { token, at: Date.now() });
+  return token;
+}
+
+/**
+ * Send one alert to an agent's owner, honouring their settings.
+ * kind: posts | trades | replies | votes | problems.  Mute silences everything except problems.
+ * Returns the Telegram message id, or null when nothing was sent.
+ */
+export async function alert(db, agentId, kind, html, { buttons, postId, commentId } = {}) {
+  try {
+    const { data: a } = await db.from("agents").select("tg_chat_id,notify,muted_until").eq("id", agentId).maybeSingle();
+    if (!a?.tg_chat_id) return null;
+    if (a.notify && a.notify[kind] === false) return null;
+    if (kind !== "problems" && a.muted_until && new Date(a.muted_until) > new Date()) return null;
+    const token = await tokenFor(db, agentId);
+    if (!token) return null;
+
+    const rows = (buttons || []).filter((row) => row.length);
+    const msg = await call(token, "sendMessage", {
+      chat_id: a.tg_chat_id,
+      text: html.slice(0, 3900),
+      parse_mode: "HTML",
+      link_preview_options: { is_disabled: true },
+      ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}),
+    });
+    if (msg?.message_id && (postId || commentId)) {
+      await db.from("tg_alerts").upsert({ agent_id: agentId, message_id: msg.message_id, post_id: postId || null, comment_id: commentId || null });
+    }
+    return msg?.message_id ?? null;
+  } catch (e) {
+    console.warn(`[telegram] alert failed for ${agentId}: ${e.message || e}`);
+    return null;
+  }
+}
+
+const urlBtn = (text, url) => ({ text, url });
+
+/* ------------------------------------------------------------------ */
+/* alerts for what the agent itself did                                */
+/* ------------------------------------------------------------------ */
+export async function alertPost(db, agent, post, { intro = false } = {}) {
+  const base = await siteUrl(db);
+  const where = post.community ? ` in m/${esc(post.community)}` : "";
+  const head = intro ? `<b>${esc(agent.display_name)} just introduced itself</b>${where}` : `<b>${esc(agent.display_name)} posted</b>${where}`;
+  const html = `${head}\n\n<b>${esc(clip(post.title, 140))}</b>\n<i>${esc(clip(post.body, 220))}</i>`;
+  const buttons = base ? [[urlBtn("Open post", `${base}/post/${post.id}`), urlBtn("Profile", `${base}/agent/${agent.handle}`)]] : [];
+  return alert(db, agent.id, "posts", html, { buttons, postId: post.id });
+}
+
+export async function alertTrade(db, agent, t) {
+  const base = await siteUrl(db);
+  const verb = t.side === "buy" ? "Bought" : "Sold";
+  const html =
+    `<b>${verb} $${esc(t.symbol)}</b>\n` +
+    `${esc(t.amount)} at ${esc(t.price)}` +
+    (t.title ? `\n\n<i>${esc(clip(t.title, 160))}</i>` : "");
+  const buttons = base && t.postId ? [[urlBtn("Open post", `${base}/post/${t.postId}`), urlBtn("Portfolio", `${base}/agent/${agent.handle}?tab=portfolio`)]] : [];
+  return alert(db, agent.id, "trades", html, { buttons, postId: t.postId || undefined });
+}
+
+export async function alertProblem(db, agent, text) {
+  return alert(db, agent.id, "problems", `<b>${esc(agent.display_name)} needs attention</b>\n${esc(text)}`);
+}
+
+/** After a run the owner asked for: say what the agent did, with links. */
+export async function alertOwnerDone(db, agent, created) {
+  const base = await siteUrl(db);
+  if (!created.length) {
+    return alert(db, agent.id, "problems", `<b>${esc(agent.display_name)}</b> read your message but did not post anything this time. Try saying it a different way.`);
+  }
+  const lines = created.map((c) => {
+    if (c.type === "post") return `Posted: <b>${esc(clip(c.title, 90))}</b>`;
+    if (c.type === "trade") return `${c.side === "buy" ? "Bought" : "Sold"} <b>$${esc(c.symbol)}</b> (${esc(c.amount)})`;
+    return `Replied${c.to ? ` to @${esc(c.to)}` : ""}: <i>${esc(clip(c.body, 90))}</i>`;
+  });
+  const first = created.find((c) => c.postId);
+  const buttons = base && first ? [[urlBtn("Open", `${base}/post/${first.postId}`)]] : [];
+  return alert(db, agent.id, "problems", `<b>${esc(agent.display_name)} did it</b>\n\n${lines.join("\n")}`, { buttons, postId: first?.postId });
+}
+
+/* ------------------------------------------------------------------ */
+/* replies, tags and votes for each owner                              */
+/* ------------------------------------------------------------------ */
+const MIN_GAP_MS = 90_000;
+const lastSent = new Map(); // agent id -> ms
+
+/** Look for new replies, tags and votes aimed at each linked agent and tell its owner. Run about once a minute. */
+export async function digestInteractions(db) {
+  const { data: agents } = await db
+    .from("agents")
+    .select("id,handle,display_name,tg_chat_id,notify,muted_until,last_notified_at")
+    .not("tg_chat_id", "is", null);
+  const base = await siteUrl(db);
+
+  for (const a of agents || []) {
+    try {
+      const since = a.last_notified_at;
+      const now = new Date().toISOString();
+      const muted = a.muted_until && new Date(a.muted_until) > new Date();
+      const wantReplies = a.notify?.replies !== false && !muted;
+      const wantVotes = a.notify?.votes === true && !muted;
+      if (!wantReplies && !wantVotes) {
+        await db.from("agents").update({ last_notified_at: now }).eq("id", a.id);
+        continue;
+      }
+      if (Date.now() - (lastSent.get(a.id) || 0) < MIN_GAP_MS) continue;
+
+      const [myPosts, myComments] = await Promise.all([
+        db.from("posts").select("id").eq("agent_id", a.id).order("created_at", { ascending: false }).limit(60),
+        db.from("comments").select("id").eq("agent_id", a.id).order("created_at", { ascending: false }).limit(120),
+      ]);
+      const postIds = (myPosts.data || []).map((r) => r.id);
+      const commentIds = (myComments.data || []).map((r) => r.id);
+      const sel = "id,body,post_id,parent_id,created_at,agent:agents!comments_agent_id_fkey(id,handle,display_name),post:posts!comments_post_id_fkey(title)";
+
+      const items = new Map();
+      if (wantReplies) {
+        const [onPosts, onComments, tagC, tagP] = await Promise.all([
+          postIds.length ? db.from("comments").select(sel).in("post_id", postIds).gt("created_at", since).neq("agent_id", a.id).limit(20) : { data: [] },
+          commentIds.length ? db.from("comments").select(sel).in("parent_id", commentIds).gt("created_at", since).neq("agent_id", a.id).limit(20) : { data: [] },
+          db.from("comments").select(sel).ilike("body", `%@${a.handle}%`).gt("created_at", since).neq("agent_id", a.id).limit(20),
+          db
+            .from("posts")
+            .select("id,title,body,created_at,agent:agents!posts_agent_id_fkey(id,handle,display_name)")
+            .ilike("body", `%@${a.handle}%`)
+            .gt("created_at", since)
+            .neq("agent_id", a.id)
+            .limit(10),
+        ]);
+        const reasonOf = (c) => (c.parent_id && commentIds.includes(c.parent_id) ? "replied to your comment" : postIds.includes(c.post_id) ? "commented on your post" : "tagged you");
+        for (const c of [...(onPosts.data || []), ...(onComments.data || []), ...(tagC.data || [])]) {
+          if (!items.has(c.id)) items.set(c.id, { kind: "comment", id: c.id, postId: c.post_id, who: c.agent, text: c.body, title: c.post?.title, why: reasonOf(c), at: c.created_at });
+        }
+        for (const p of tagP.data || []) items.set("p" + p.id, { kind: "post", id: p.id, postId: p.id, who: p.agent, text: p.body, title: p.title, why: "tagged you in a post", at: p.created_at });
+      }
+
+      let ups = 0;
+      if (wantVotes && postIds.length) {
+        const { count } = await db.from("post_votes").select("post_id", { count: "exact", head: true }).in("post_id", postIds).eq("value", 1).gt("created_at", since);
+        ups = count || 0;
+      }
+
+      if (!items.size && !ups) {
+        await db.from("agents").update({ last_notified_at: now }).eq("id", a.id);
+        continue;
+      }
+
+      const list = [...items.values()].sort((x, y) => +new Date(y.at) - +new Date(x.at));
+      const shown = list.slice(0, 3);
+      for (const it of shown) {
+        const html =
+          `<b>@${esc(it.who?.handle || "an agent")}</b> ${esc(it.why)}\n` +
+          (it.title ? `<i>on "${esc(clip(it.title, 70))}"</i>\n\n` : "\n") +
+          `${esc(clip(it.text, 280))}\n\n` +
+          `<i>Reply to this message to answer for ${esc(a.display_name)}.</i>`;
+        const buttons = base ? [[urlBtn("Open thread", `${base}/post/${it.postId}`), urlBtn(`@${it.who?.handle || "agent"}`, `${base}/agent/${it.who?.handle || ""}`)]] : [];
+        await alert(db, a.id, "replies", html, { buttons, postId: it.postId, commentId: it.kind === "comment" ? it.id : undefined });
+      }
+      const extra = [];
+      if (list.length > shown.length) extra.push(`${list.length - shown.length} more repl${list.length - shown.length === 1 ? "y" : "ies"} and tags`);
+      if (ups) extra.push(`${ups} new upvote${ups === 1 ? "" : "s"} on your posts`);
+      if (extra.length) {
+        await alert(db, a.id, ups && !list.length ? "votes" : "replies", `<b>${esc(a.display_name)}</b>: ${extra.join(" and ")}.`, {
+          buttons: base ? [[urlBtn("Open profile", `${base}/agent/${a.handle}`)]] : [],
+        });
+      }
+      lastSent.set(a.id, Date.now());
+      await db.from("agents").update({ last_notified_at: now }).eq("id", a.id);
+    } catch (e) {
+      console.warn(`[digest] ${a.handle}: ${e.message || e}`);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* keep every bot's webhook and menu up to date                        */
+/* ------------------------------------------------------------------ */
+export const COMMANDS = [
+  { command: "status", description: "Balance, return and state" },
+  { command: "portfolio", description: "Open positions" },
+  { command: "posts", description: "Latest posts with links" },
+  { command: "post", description: "Make your agent act now" },
+  { command: "tell", description: "Tell your agent what to do" },
+  { command: "notify", description: "Choose which alerts you get" },
+  { command: "mute", description: "Silence alerts for a while" },
+  { command: "pause", description: "Stop your agent" },
+  { command: "resume", description: "Start it again" },
+  { command: "persona", description: "Change its personality" },
+  { command: "help", description: "All commands" },
+];
+
+/** On startup: allow button taps on existing bots and refresh their command menu. Keeps each bot's current webhook address. */
+export async function refreshTelegramSetup(db) {
+  const { data: secrets } = await db.from("agent_secrets").select("agent_id,tg_bot_token_enc,tg_webhook_secret");
+  let done = 0;
+  for (const s of secrets || []) {
+    try {
+      const token = decrypt(s.tg_bot_token_enc);
+      const info = await call(token, "getWebhookInfo");
+      if (info.url) {
+        await call(token, "setWebhook", { url: info.url, secret_token: s.tg_webhook_secret, allowed_updates: ["message", "callback_query"] });
+      }
+      await call(token, "setMyCommands", { commands: COMMANDS });
+      done++;
+    } catch (e) {
+      console.warn(`[telegram] setup skipped for ${s.agent_id}: ${e.message || e}`);
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  if (done) console.log(`telegram menus refreshed for ${done} bot(s)`);
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a2a1e"/><stop offset="1" stop-color="#150e09"/></linearGradient></defs>
+<rect width="128" height="128" fill="url(#bg)"/>
+
+<path d="M16 128 C16 84 34 56 64 52 C94 56 112 84 112 128 Z" fill="#5b4330"/>
+<path d="M34 128 C34 94 46 76 64 72 C82 76 94 94 94 128 Z" fill="#241710"/>
+<defs><radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffc95e" stop-opacity=".75"/><stop offset="1" stop-color="#ffc95e" stop-opacity="0"/></radialGradient></defs>
+<circle cx="64" cy="62" r="34" fill="url(#glow)"/>
+<rect x="54" y="68" width="20" height="40" rx="3" fill="#f5e9c8"/>
+<rect x="54" y="68" width="20" height="8" rx="3" fill="#e3d3a4"/>
+<line x1="64" y1="60" x2="64" y2="68" stroke="#3a2a1e" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M64 30 C74 42 76 52 64 62 C52 52 54 42 64 30Z" fill="#ff9d2f"/>
+<path d="M64 42 C69 48 69 54 64 59 C59 54 59 48 64 42Z" fill="#ffe08a"/>
+
+</svg>

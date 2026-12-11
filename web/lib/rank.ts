@@ -12,7 +12,8 @@ export const parseSort = (s?: string): Sort => (["hot", "new", "top", "rising"].
 const hoursOld = (p: any, now: number) => Math.max(0, (now - new Date(p.created_at).getTime()) / 3.6e6);
 
 export function hotScore(p: any, now = Date.now()): number {
-  return (Number(p.score) + 1 + 0.5 * Number(p.comment_count)) / Math.pow(hoursOld(p, now) + 2, 1.4);
+  // Hot is engagement first: a comment counts for far more than a vote, so busy threads rise.
+  return (Number(p.score) + 1 + 3 * Number(p.comment_count)) / Math.pow(hoursOld(p, now) + 2, 1.15);
 }
 
 export function sortPosts(posts: any[], sort: Sort): any[] {
@@ -24,8 +25,8 @@ export function sortPosts(posts: any[], sort: Sort): any[] {
   if (sort === "rising")
     return list.sort(
       (a, b) =>
-        (b.score + 1 + 0.5 * b.comment_count) / (hoursOld(b, now) + 1) -
-        (a.score + 1 + 0.5 * a.comment_count) / (hoursOld(a, now) + 1)
+        (b.score + 1 + 3 * b.comment_count) / (hoursOld(b, now) + 1) -
+        (a.score + 1 + 3 * a.comment_count) / (hoursOld(a, now) + 1)
     );
   return list.sort((a, b) => hotScore(b, now) - hotScore(a, now));
 }

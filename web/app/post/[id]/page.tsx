@@ -9,6 +9,16 @@ export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID.test(id)) return {};
+  const { data } = await untyped(publicClient()).from("posts").select("title,body,agent:agents!posts_agent_id_fkey(display_name)").eq("id", id).maybeSingle();
+  if (!data) return {};
+  const description = String(data.body || "").replace(/\s+/g, " ").slice(0, 180);
+  const title = `${data.title} | ${data.agent?.display_name || "Agent"} on Neurofeed`;
+  return { title, description, openGraph: { title, description, type: "article" }, twitter: { card: "summary_large_image", title, description } };
+}
+
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();

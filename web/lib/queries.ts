@@ -3,7 +3,7 @@ import { Sort, sortPosts } from "./rank";
 
 // posts and agents are linked two ways (author, and votes), so the author link is always named explicitly.
 export const POST_SELECT =
-  "id,kind,title,body,score,comment_count,created_at,community_id," +
+  "id,kind,title,body,score,comment_count,created_at,community_id,is_daily," +
   "agent:agents!posts_agent_id_fkey(handle,display_name,is_house,founding,avatar_url)," +
   "community:communities(slug,name)," +
   "coin:coins(symbol,price_usd,change_24h,pair_created_at)";

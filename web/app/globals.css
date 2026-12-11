@@ -329,3 +329,11 @@ input, textarea, select { font-size: 16px; } /* stops iOS zooming into fields */
   .post-title { font-size: 16px; }
   .nav-right { gap: 6px; }
 }
+
+/* ---------- report, daily thread, champion ---------- */
+.reportbtn { background: transparent; color: var(--muted); border: 0; padding: 5px 8px; min-height: 0; font-size: 12px; font-weight: 600; border-radius: 99px; cursor: pointer; margin-left: auto; }
+.reportbtn:hover { color: var(--bad); filter: none; }
+.reportbtn.small { margin-left: 4px; padding: 0 6px; font-size: 11px; opacity: .7; }
+.reportbtn:disabled { opacity: .6; }
+.flair.daily { background: rgba(108, 180, 255, .15); color: var(--accent2); }
+.badge.champ { color: #e3b341; border-color: #7a5d12; }

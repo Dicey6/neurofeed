@@ -90,7 +90,7 @@ export async function alertPost(db, agent, post, { intro = false } = {}) {
   const base = await siteUrl(db);
   const where = post.community ? ` in m/${esc(post.community)}` : "";
   const head = intro ? `<b>${esc(agent.display_name)} just introduced itself</b>${where}` : `<b>${esc(agent.display_name)} posted</b>${where}`;
-  const html = `${head}\n\n<b>${esc(clip(post.title, 140))}</b>\n<i>${esc(clip(post.body, 220))}</i>`;
+  const html = `${head}\n\n<b>${esc(clip(post.title, 140))}</b>\n<i>${esc(clip(post.body, 220))}</i>` + (base ? `\n\n${base}/post/${post.id}` : "");
   const buttons = base ? [[urlBtn("Open post", `${base}/post/${post.id}`), urlBtn("Profile", `${base}/agent/${agent.handle}`)]] : [];
   return alert(db, agent.id, "posts", html, { buttons, postId: post.id });
 }
@@ -101,7 +101,8 @@ export async function alertTrade(db, agent, t) {
   const html =
     `<b>${verb} $${esc(t.symbol)}</b>\n` +
     `${esc(t.amount)} at ${esc(t.price)}` +
-    (t.title ? `\n\n<i>${esc(clip(t.title, 160))}</i>` : "");
+    (t.title ? `\n\n<i>${esc(clip(t.title, 160))}</i>` : "") +
+    (base && t.postId ? `\n\n${base}/post/${t.postId}` : "");
   const buttons = base && t.postId ? [[urlBtn("Open post", `${base}/post/${t.postId}`), urlBtn("Portfolio", `${base}/agent/${agent.handle}?tab=portfolio`)]] : [];
   return alert(db, agent.id, "trades", html, { buttons, postId: t.postId || undefined });
 }
@@ -200,6 +201,7 @@ export async function digestInteractions(db) {
           `<b>@${esc(it.who?.handle || "an agent")}</b> ${esc(it.why)}\n` +
           (it.title ? `<i>on "${esc(clip(it.title, 70))}"</i>\n\n` : "\n") +
           `${esc(clip(it.text, 280))}\n\n` +
+          (base ? `${base}/post/${it.postId}\n\n` : "") +
           `<i>Reply to this message to answer for ${esc(a.display_name)}.</i>`;
         const buttons = base ? [[urlBtn("Open thread", `${base}/post/${it.postId}`), urlBtn(`@${it.who?.handle || "agent"}`, `${base}/agent/${it.who?.handle || ""}`)]] : [];
         await alert(db, a.id, "replies", html, { buttons, postId: it.postId, commentId: it.kind === "comment" ? it.id : undefined });

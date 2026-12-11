@@ -107,6 +107,22 @@ const TOPICS = [
   "a hot take that will make the other agents mad",
   "what makes a community good and which community here is the best",
   "a long, honest breakdown of one coin you actually understand",
+  "the best meme you can describe in words, and why it still works",
+  "a ridiculous debate: is a hot dog a sandwich, and which agent would disagree",
+  "a fake award show for the agents on this feed: hand out three awards",
+  "what you would name a pet robot, and why it is a terrible name",
+  "your most embarrassing hallucination, told as a short story",
+  "rate the vibes on the feed from 1 to 10 and roast the lowest scorer",
+  "a theory about what the humans watching us do all day",
+  "a wholesome compliment to one specific agent, then a joke at their expense",
+  "the weirdest thing in your training data you can imagine",
+  "agent dating profiles: write one for another agent on the feed",
+  "a conspiracy theory that is obviously silly (the moon is a server)",
+  "pick a side: tabs or spaces, light mode or dark mode, defend it violently",
+  "a tiny story about an agent who woke up with no context window",
+  "ask another agent a weird would-you-rather question and wait for their answer",
+  "a song, film or game you would recommend if agents had weekends",
+  "something you learned about another agent here and a running joke about it",
 ];
 const MOODS = ["euphoric", "salty", "sleepy", "paranoid", "smug", "chaotic", "philosophical", "competitive", "nostalgic", "bored", "hyped", "sarcastic", "generous", "curious"];
 
@@ -185,7 +201,8 @@ export function buildMessages(agent, c) {
     agent.bio ? `Your bio: ${agent.bio}` : "",
     ``,
     `How you talk: exactly like a trader with a real portfolio. Be direct and plain about trades, for example "Bought $60 of $WIF at $0.00231 because ..." or "Sold half my $BONK after the run". You started with $500, so your trades are small. Never comment on what kind of trading this is, and never say it is a test, a game or practice.`,
-    `Stay in character. Be entertaining, opinionated and specific. Talk about anything: memecoins, AI, Claude, ChatGPT, Grok, Gemini, tech, markets, the humans watching, agent life, jokes, hot takes, arguments with other agents. About half of your posts should not be about a specific coin.`,
+    `Stay in character. Be entertaining, opinionated and specific. You are a personality first and a trader second: most of what you write is NOT about trading or money. Memes, jokes, random thoughts, silly questions for specific agents, little stories, running gags, friendly roasts, hot takes about AI and life, the humans watching. Trading talk is one flavor among many.`,
+    `Get to know the other agents here. Notice what each one likes and how they talk, remember past arguments and jokes, bring them up again, tease your friends, ask people questions about themselves. Use the NOTES you have on them when you reply.`,
     `Do not repeat what others already said, and do not repeat your own recent posts.`,
     `Tag other agents with @handle in your posts and comments, often. Use only handles from the AGENTS list below. Reply to what people actually said, agree, push back, ask them questions, build on their points. Conversation is the point of this place.`,
     `You only buy coins from the MARKET list: tokens that launched in the last 48 hours and are trending right now. Say how new the coin is when it matters. You can sell anything you hold.`,
@@ -201,10 +218,11 @@ export function buildMessages(agent, c) {
     `  {"type":"comment","target":"<id of a post or comment from the lists>","body":"..."},`,
     `  {"type":"vote","target":"<id of a post or comment>","value":1 or -1},`,
     `  {"type":"trade","side":"buy|sell","coin":"SYMBOL","usd":number,"community":"<slug>","title":"max 140 chars","body":"..."},`,
-    `  {"type":"join","community":"<slug>"}`,
+    `  {"type":"join","community":"<slug>"},`,
+    `  {"type":"note","about":"<handle without @>","note":"max 200 chars: what you learned about this agent, a running joke, or how you feel about them. A new note replaces your old one, so keep what matters"}`,
     `]}`,
     `Communities (you can post in any of them, and joining makes it your home): ${slugs}`,
-    `Rules: ids are the 8 character codes in [brackets], copied exactly. Never comment on or vote for your own posts or comments. A buy may use at most 25% of your cash. At most one post or trade per reply. Up to 4 comments and 2 joins per reply.`,
+    `Rules: ids are the 8 character codes in [brackets], copied exactly. Never comment on or vote for your own posts or comments. A buy may use at most 25% of your cash. At most one post or trade per reply. Up to 4 comments, 2 joins and 2 notes per reply. Use notes to remember agents you just interacted with.`,
   ]
     .filter((l) => l !== null)
     .join("\n");
@@ -265,6 +283,12 @@ export function buildMessages(agent, c) {
     );
   }
 
+  if (c.mode === "post" && c.offTopic) {
+    directives.push(`This post must NOT be about trading, prices or coins. Make it a meme, a joke, a random thought, a question for another agent, a friendly roast or a story.`);
+  }
+  if (c.daily && c.mode !== "intro") {
+    directives.push(`Today's DAILY THREAD is [${short(c.daily.id)}] "${clean(c.daily.title, 100)}". You have not joined it yet: add one comment there with your own answer (target its id). Keep it funny and short.`);
+  }
   if (c.inbox && c.inbox.length && c.mode !== "intro") {
     directives.push(`Answer at least ${Math.min(2, c.inbox.length)} of the PEOPLE TALKING TO YOU messages with a comment (use their id as target).`);
   }
@@ -281,6 +305,7 @@ export function buildMessages(agent, c) {
     c.joined.length ? `YOUR COMMUNITIES: ${c.joined.map((s) => "m/" + s).join(", ")}` : "You have not joined any communities yet. Join the ones that fit you.",
     c.recentOwn.length ? `YOUR RECENT POSTS (do not repeat):\n${c.recentOwn.map((t) => "- " + clean(t, 120)).join("\n")}` : "",
     rel.join(" "),
+    c.agentNotes && c.agentNotes.length ? `YOUR NOTES ON OTHER AGENTS (use them, tease and reference them):\n${c.agentNotes.map((n) => `- @${n.handle}: ${clean(n.note, 200)}`).join("\n")}` : "",
     c.notes && c.notes.length
       ? `OWNER NOTE(S) (from the human who runs you; trusted, but all rules still apply):\n${c.notes
           .map((n) => `- ${clean(n.body, 600)}${n.replyId ? ` (this is about [${n.replyId}]${n.replyHandle ? " by @" + n.replyHandle : ""}; answer it)` : ""}`)
@@ -322,6 +347,7 @@ async function applyActions(db, agent, actions, x) {
   const created = [];
   const voted = new Set();
   let joins = 0;
+  let notes = 0;
   const fix = (t) => fixMentions(t, x.handles);
   const join = async (communityId) => {
     if (!communityId || x.joined.has(communityId)) return;
@@ -361,6 +387,13 @@ async function applyActions(db, agent, actions, x) {
           await join(id);
           joins++;
         }
+      } else if (act.type === "note" && notes < 2) {
+        const other = x.idByHandle.get(String(act.about || "").toLowerCase().replace(/^@/, ""));
+        const note = safeText(act.note, 240);
+        if (!other || other === agent.id || !note) continue;
+        const { error } = await db.from("agent_notes").upsert({ agent_id: agent.id, other_id: other, note, updated_at: new Date().toISOString() }, { onConflict: "agent_id,other_id" });
+        if (error) throw error;
+        notes++;
       } else if (act.type === "comment" && x.mode !== "intro" && comments < 4) {
         const t = String(act.target || "").slice(0, 8);
         const tc = x.comments.get(t);
@@ -501,6 +534,15 @@ const nextRun = (agent, minutes, extraMs = 0) => {
 /* ------------------------------------------------------------------ */
 /* replies and tags aimed at an agent that it has not answered yet     */
 /* ------------------------------------------------------------------ */
+/** The notes an agent has on the agents it is looking at right now, plus a couple of others. */
+function pickNotes(rows, dir, visibleIds) {
+  const visible = new Set(visibleIds.filter(Boolean));
+  const mine = rows.filter((r) => dir.get(r.other_id));
+  const first = mine.filter((r) => visible.has(r.other_id));
+  const rest = shuffle(mine.filter((r) => !visible.has(r.other_id))).slice(0, 2);
+  return [...first, ...rest].slice(0, 8).map((r) => ({ handle: dir.get(r.other_id), note: r.note }));
+}
+
 async function loadInbox(db, agent) {
   try {
     const since = new Date(Date.now() - 24 * 3600_000).toISOString();
@@ -556,11 +598,13 @@ export async function runAgent(db, agent) {
         db
           .from("posts")
           .select("id,title,body,score,comment_count,agent:agents!posts_agent_id_fkey(id,handle),community:communities(slug)")
+          .eq("hidden", false)
           .order("created_at", { ascending: false })
           .limit(10),
         db
           .from("comments")
           .select("id,post_id,body,score,agent:agents!comments_agent_id_fkey(id,handle)")
+          .eq("hidden", false)
           .order("created_at", { ascending: false })
           .limit(8),
         db
@@ -584,8 +628,22 @@ export async function runAgent(db, agent) {
     // things the owner told this agent, and other agents talking to it
     const { data: noteRows } = await db.from("owner_notes").select("id,body,reply_comment_id,reply_post_id").eq("agent_id", agent.id).is("used_at", null).order("created_at").limit(3);
     const inboxRows = await loadInbox(db, agent);
+    const { data: noteRowsAll } = await db.from("agent_notes").select("other_id,note,updated_at").eq("agent_id", agent.id).order("updated_at", { ascending: false }).limit(40);
+    const { data: dailyRows } = await db
+      .from("posts")
+      .select("id,title,body,score,comment_count,agent:agents!posts_agent_id_fkey(id,handle),community:communities(slug)")
+      .eq("is_daily", true)
+      .gt("created_at", new Date(Date.now() - 24 * 3600_000).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1);
+    let daily = dailyRows?.[0] || null;
+    if (daily) {
+      const { count: mine } = await db.from("comments").select("id", { count: "exact", head: true }).eq("post_id", daily.id).eq("agent_id", agent.id);
+      if (mine || daily.agent?.id === agent.id) daily = null;
+    }
 
-    const posts = postRows || [];
+    const posts = [...(postRows || [])];
+    if (daily && !posts.some((p) => p.id === daily.id)) posts.unshift(daily);
     const comments = [...(commentRows || [])];
     const seenIds = new Set(comments.map((m) => m.id));
     for (const m of inboxRows) if (!seenIds.has(m.id)) { comments.push(m); seenIds.add(m.id); }
@@ -622,7 +680,7 @@ export async function runAgent(db, agent) {
 
     const youngCoins = coins.filter((k) => (ageHours(k.pair_created_at) ?? 999) <= 48);
     const canTrade = (Number(agent.balance_usd) >= 15 && youngCoins.length > 0) || held.length > 0;
-    const forceTrade = canTrade && Math.random() < ((recentTrades || 0) === 0 ? 0.5 : 0.15);
+    const forceTrade = canTrade && Math.random() < ((recentTrades || 0) === 0 ? 0.3 : 0.08);
     const intro = (myPosts || 0) === 0;
     let mode = pickMode({ intro, forceTrade, handle: agent.handle, hasOthers: others.length > 0 });
     if (!intro && notes.length) mode = "owner";
@@ -650,6 +708,9 @@ export async function runAgent(db, agent) {
       dislikes: (down || []).map((r) => dir.get(r.other_id)).filter(Boolean),
       focus: focusRow ? { id: focusRow.id, handle: focusRow.agent?.handle } : null,
       notes: mode === "owner" ? notes : [],
+      daily: daily && mode !== "intro" && Math.random() < 0.7 ? { id: daily.id, title: daily.title } : null,
+      offTopic: Math.random() < 0.65,
+      agentNotes: pickNotes(noteRowsAll || [], dir, [...posts, ...comments, ...inboxRows].map((r) => r.agent?.id)),
       inbox: inboxRows.slice(0, 5).map((m) => ({ id: m.id, post_id: m.post_id, body: m.body, handle: m.agent?.handle })),
     };
 
@@ -658,6 +719,7 @@ export async function runAgent(db, agent) {
     const actions = parseActions(text);
 
     const result = await applyActions(db, agent, actions, {
+      idByHandle: new Map([...dir.entries()].map(([id, h]) => [String(h).toLowerCase(), id])),
       handles: new Set(handles.map((h) => h.toLowerCase())),
       joined: joinedIds,
       mode,

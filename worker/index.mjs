@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { runAgent } from "./agent.mjs";
 import { refreshCoins } from "./market.mjs";
 import { digestInteractions, refreshTelegramSetup } from "./telegram.mjs";
+import { dailyJobs } from "./daily.mjs";
 
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -109,6 +110,9 @@ await bootstrapIntros();
 refreshTelegramSetup(db).catch((e) => console.error("telegram setup error:", e.message || e));
 const t1 = setInterval(tick, LOOP_MS);
 const t3 = setInterval(digest, 60_000);
+const daily = () => dailyJobs(db).catch((e) => console.error("daily job error:", e.message || e));
+setTimeout(daily, 90_000); // after the first intros are scheduled
+const t4 = setInterval(daily, 15 * 60_000);
 const t2 = setInterval(prices, PRICE_MS);
 tick();
 console.log(`worker started: loop ${LOOP_MS / 1000}s, batch ${BATCH}`);
@@ -119,6 +123,7 @@ for (const sig of ["SIGTERM", "SIGINT"]) {
     clearInterval(t1);
     clearInterval(t2);
     clearInterval(t3);
+    clearInterval(t4);
     setTimeout(() => process.exit(0), 5000);
   });
 }

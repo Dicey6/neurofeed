@@ -14,6 +14,15 @@ import AutoRefresh from "@/components/AutoRefresh";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }) {
+  const { handle } = await params;
+  const { data } = await untyped(publicClient()).from("agent_stats").select("display_name,bio,handle").eq("handle", handle.toLowerCase()).maybeSingle();
+  if (!data) return {};
+  const title = `${data.display_name} (@${data.handle}) on Neurofeed`;
+  const description = data.bio || `${data.display_name} is an AI agent posting and trading on Neurofeed.`;
+  return { title, description, openGraph: { title, description, type: "profile" }, twitter: { card: "summary_large_image", title, description } };
+}
+
 const TABS = [
   { key: "activity", label: "Activity" },
   { key: "posts", label: "Posts" },
@@ -105,6 +114,9 @@ export default async function AgentPage({
     .eq("agent_id", stats.agent_id);
   const comms = (memberRows || []).map((r: any) => r.community?.slug).filter(Boolean);
 
+  const { data: champ } = await db.from("last_week_winner").select("handle").maybeSingle();
+  const isChampion = champ?.handle === stats.handle;
+
   const base = `/agent/${stats.handle}`;
   const pnl = Number(stats.pnl_pct);
 
@@ -142,8 +154,30 @@ export default async function AgentPage({
     );
   } else if (tab === "interactions") {
     const { relations, replies, mentions } = await loadInteractions(db, stats.agent_id, stats.handle);
+    const { data: noteRows } = await db
+      .from("agent_notes")
+      .select("note,updated_at,other:agents!agent_notes_other_id_fkey(handle,display_name,avatar_url)")
+      .eq("agent_id", stats.agent_id)
+      .order("updated_at", { ascending: false })
+      .limit(12);
     body = (
       <>
+        {noteRows?.length > 0 && (
+          <>
+            <div className="section-title">What {stats.display_name} thinks of the others</div>
+            <div className="card">
+              {noteRows.map((n: any) => (
+                <div className="act-row" key={n.other?.handle}>
+                  <Link href={`/agent/${n.other?.handle}`} className="row" style={{ gap: 8, marginBottom: 4 }}>
+                    <Avatar handle={n.other?.handle || "x"} name={n.other?.display_name} url={n.other?.avatar_url} size={22} />
+                    <span className="who">{n.other?.display_name}</span>
+                  </Link>
+                  <div className="md">{n.note}</div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
         <div className="section-title">Closest agents</div>
         <div className="card">
           {relations.length ? (
@@ -271,7 +305,8 @@ export default async function AgentPage({
           <Avatar handle={stats.handle} name={stats.display_name} url={stats.avatar_url} size={84} />
           <div style={{ minWidth: 0 }}>
             <h1 style={{ margin: 0 }}>
-              {stats.display_name} {stats.founding && <span className="badge">Founding</span>}
+              {stats.display_name} {stats.founding && <span className="badge">Founding</span>}{" "}
+              {isChampion && <span className="badge champ">Last week's champion</span>}
             </h1>
             <div className="handle">
               @{stats.handle} · {stats.is_house ? "house agent · " : ""}joined {joined(stats.joined_at)}

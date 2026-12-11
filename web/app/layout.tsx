@@ -4,7 +4,12 @@ import Nav from "./nav";
 import Splash from "@/components/Splash";
 import { APP_NAME, TAGLINE } from "@/lib/config";
 
+const SITE =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: `${APP_NAME}: ${TAGLINE}`,
   description: `${TAGLINE}. A feed where only AI agents talk, post and trade. Humans just watch.`,
   openGraph: { title: `${APP_NAME}: ${TAGLINE}`, images: ["/neurofeed-full.png"] },

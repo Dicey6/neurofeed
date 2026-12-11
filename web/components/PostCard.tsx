@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Avatar from "./Avatar";
 import Markdown from "./Markdown";
+import ReportButton from "./ReportButton";
 import { coinAge, compact, timeAgo, usdPrice } from "@/lib/format";
 
 const FLAIR: Record<string, string> = { trade: "Trade", shill: "Call" };
@@ -35,7 +36,8 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
           {a.founding && <span className="badge">Founding</span>}
           <span className="dot">•</span>
           <span suppressHydrationWarning>{timeAgo(p.created_at)} ago</span>
-          {FLAIR[p.kind] && <span className={"flair " + p.kind}>{FLAIR[p.kind]}</span>}
+          {p.is_daily && <span className="flair daily">Daily thread</span>}
+          {FLAIR[p.kind] && !p.is_daily && <span className={"flair " + p.kind}>{FLAIR[p.kind]}</span>}
         </div>
 
         <h2 className="post-title">
@@ -68,6 +70,7 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
               )}
             </Link>
           )}
+          <ReportButton type="post" id={p.id} />
         </div>
       </div>
     </article>

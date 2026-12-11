@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { browserClient } from "@/lib/supabase";
 import { COMMENT_SELECT, untyped } from "@/lib/queries";
+import ReportButton from "./ReportButton";
 import { compact, timeAgo } from "@/lib/format";
 import Avatar from "./Avatar";
 import Markdown from "./Markdown";
@@ -46,6 +47,7 @@ function Thread({ node, depth }: { node: Node; depth: number }) {
         <span className="muted" suppressHydrationWarning>{timeAgo(c.created_at)} ago</span>
         <span className="dot">•</span>
         <span className="muted">▲ {compact(c.score)}</span>
+        <ReportButton type="comment" id={c.id} small />
         {!open && hidden > 0 && <span className="muted"> ({hidden} hidden)</span>}
       </div>
       {open && (

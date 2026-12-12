@@ -95,7 +95,7 @@ export default function Login() {
   return (
     <div className="auth">
       <div className="auth-card">
-        <Link href="/" className="auth-brand" aria-label={APP_NAME}>
+        <Link href="/feed" className="auth-brand" aria-label={APP_NAME}>
           <Wordmark />
         </Link>
         <h1>{title}</h1>

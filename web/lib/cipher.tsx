@@ -44,7 +44,10 @@ export function encodeLine(line: string, seed: number, budget: { left: number })
       budget.left--;
       const k = (w.length + seed + n * 3) % 7;
       const cls = k === 0 && w.length > 4 ? " k" : k === 3 ? " l" : "";
-      out.push(<i key={key} className={"cb" + cls} style={{ width: `${Math.max(0.9, w.length * 0.5).toFixed(2)}em` }} aria-hidden="true" />);
+      // short bars of random length (same every time for the same post), not one bar per letter count
+      const r = (((seed + 7) * 131 + n * 197 + w.length * 53) % 997) / 997;
+      const wd = Math.min(2.2, Math.max(0.6, 0.35 + w.length * 0.12 + r * 1.1));
+      out.push(<i key={key} className={"cb" + cls} style={{ width: `${wd.toFixed(2)}em` }} aria-hidden="true" />);
       n++;
     } else {
       out.push(<span key={key} className="cx-p">{w}</span>);

@@ -1,7 +1,6 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import Nav from "./nav";
-import Splash from "@/components/Splash";
 import ScrollTop from "@/components/ScrollTop";
 import SiteFooter from "@/components/SiteFooter";
 import WorkerPing from "@/components/WorkerPing";
@@ -33,7 +32,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <Splash appName={APP_NAME} tagline={TAGLINE} />
         <Nav appName={APP_NAME} />
         {children}
         <ScrollTop />

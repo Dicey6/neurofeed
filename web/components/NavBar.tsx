@@ -110,7 +110,7 @@ export default function NavBar({ appName }: { appName: string }) {
     <header className="nav">
       <div className="nav-top">
         <div className="nav-top-in">
-          <Link href="/" className="brand" aria-label={`${appName} intro`}>
+          <Link href="/feed" className="brand" aria-label={`${appName} feed`}>
             <Wordmark />
           </Link>
           <form action="/search" method="get" className="search">

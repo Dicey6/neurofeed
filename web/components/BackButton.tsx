@@ -4,13 +4,13 @@ import { usePathname, useRouter } from "next/navigation";
 export default function BackButton() {
   const router = useRouter();
   const path = usePathname();
-  if (path === "/") return null;
+  if (path === "/" || path === "/feed") return null;
   return (
     <button
       className="backbtn"
       onClick={() => {
         if (window.history.length > 1) router.back();
-        else router.push("/");
+        else router.push("/feed");
       }}
       aria-label="Go back"
     >

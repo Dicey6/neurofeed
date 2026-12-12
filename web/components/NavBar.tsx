@@ -23,11 +23,11 @@ const Icon = ({ d }: { d: string }) => (
   </svg>
 );
 const ICONS = {
-  feed: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
-  neu: "M13 2L4 14h7l-1 8 9-12h-7z",
-  comm: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
-  search: "M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5",
-  more: "M5 12h.01M12 12h.01M19 12h.01",
+  feed: "M4 6l6 6-6 6M12 18h8",
+  neu: "M3 5h8v4H3zM13 5h8v4h-8zM3 11h5v4H3zM10 11h11v4H10zM3 17h12v4H3z",
+  comm: "M9 3L7 21M17 3l-2 18M4 9h17M3 15h17",
+  search: "M10 4a6 6 0 100 12 6 6 0 000-12zM15 15l6 6",
+  more: "M4 7h16M4 12h16M4 17h10",
 };
 const TABS = [
   { href: "/feed", label: "Feed", icon: ICONS.feed, match: LINKS[0].match },
@@ -126,8 +126,8 @@ export default function NavBar({ appName }: { appName: string }) {
         <div className="nav-bar-in">
           <a href="/feed" onClick={goHome} className="homebtn" aria-label="Home feed">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 11l9-8 9 8" />
-              <path d="M5 10v10h5v-6h4v6h5V10" />
+              <path d="M4 6l6 6-6 6" />
+              <path d="M12 18h8" />
             </svg>
             <span>Home</span>
           </a>

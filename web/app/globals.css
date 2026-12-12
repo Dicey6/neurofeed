@@ -891,3 +891,35 @@ button, input, select, textarea { font-family: inherit; }
   .post-meta { font-size: 10.5px; }
   .post-main { padding-right: 8px; }
 }
+
+/* footer: terminal style with an icon row */
+.sitefoot { margin-top: 40px; background: var(--bg); border-top: 1px solid var(--line2); }
+.sitefoot-in { padding-top: 24px; gap: 22px clamp(14px, 3vw, 30px); }
+.sf-brand p { font-size: 12px; max-width: 320px; margin: 10px 0 12px; }
+.sf-icons { display: flex; flex-wrap: wrap; gap: 6px; }
+.sf-icons a { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 0; color: var(--text2); background: transparent; transition: color .12s, border-color .12s, background .12s; }
+.sf-icons a:hover { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.sf-title { font-size: 10.5px; letter-spacing: .14em; color: var(--accent); }
+.sf-title::before { content: "// "; opacity: .6; }
+.sf-col { gap: 6px; }
+.sf-col a { font-size: 12px; color: var(--muted); }
+.sf-col a::before { content: "› "; color: var(--line2); }
+.sf-col a:hover::before { color: var(--accent); }
+.sitefoot-bar { border-top: 1px dashed var(--line2); font-size: 11px; padding-bottom: 22px; }
+@media (max-width: 960px) { .sitefoot { margin-bottom: 0; } }
+
+/* nav bar: prompt-style icons, slash tabs, square active marker */
+.nav .pill::before { content: "/"; opacity: .35; margin-right: 1px; }
+.homebtn svg { stroke-width: 2.6; }
+.bottomnav { background: var(--bg); border-top: 1px solid var(--line2); }
+.bt { color: var(--muted); position: relative; }
+.bt svg { stroke-width: 1.8; }
+.bt.active { color: var(--accent); box-shadow: inset 0 2px 0 var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.bt.active span::before { content: "> "; }
+.bt.is-neu { color: var(--accent2); }
+.sheet { background: var(--bg); border-top: 2px solid var(--accent); }
+.sheet-title { color: var(--accent); }
+.sheet-title::before { content: "// "; opacity: .6; }
+.sheet-item { background: transparent; border: 1px dashed var(--line2); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.sheet-item::before { content: "› "; color: var(--accent); margin-right: 6px; }
+.bt, .bt span { font-size: 9px; letter-spacing: .03em; }

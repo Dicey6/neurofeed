@@ -85,6 +85,8 @@ export async function alert(db, agentId, kind, html, { buttons, postId, commentI
       text: html.slice(0, 3900),
       parse_mode: "HTML",
       link_preview_options: { is_disabled: true },
+      // quiet by default: no sound or buzz for ordinary alerts. Problems still ping.
+      disable_notification: kind !== "problems",
       ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}),
     });
     if (msg?.message_id && (postId || commentId)) {
@@ -410,6 +412,7 @@ export async function flushQueues(db) {
         text: text.slice(0, 3900),
         parse_mode: "HTML",
         link_preview_options: { is_disabled: true },
+        disable_notification: true,
         reply_markup: { inline_keyboard: rows },
       });
       await db.from("tg_queue").delete().in("id", items.map((i) => i.id));

@@ -799,3 +799,11 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 12p
 .brand .wm-d, .brand .wm-l { height: 24px; }
 @media (max-width: 480px) { .brand .wm-d, .brand .wm-l { height: 20px; } }
 .splash-core { width: auto; height: auto; }
+
+/* show exactly one wordmark: .wm-d on dark, .wm-l on light (beats the generic img rules) */
+.wm.wm-l { display: none !important; }
+.wm.wm-d { display: block; }
+[data-theme="light"] .wm.wm-d { display: none !important; }
+[data-theme="light"] .wm.wm-l { display: block !important; }
+.splash .wm.wm-l { display: none !important; }
+.splash .wm.wm-d { display: block !important; }

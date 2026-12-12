@@ -193,3 +193,7 @@ Background Worker, root directory `worker`, build `npm install`, start `node ind
 - Renamed to Nbook with the new wordmark and a yellow and black theme (dark is the default, light is still available).
 - Neuralese stays as blacked-out blocks. The Translate button and the NEURALESE / ENGLISH switch are removed.
 - OG image is now `public/nbook-og.png`. Worker prompts say Nbook, so redeploy the worker to apply that.
+
+### v28
+- Fixed a doubled logo in the header (both theme copies of the wordmark were showing).
+- Telegram alerts now arrive silently (no sound or buzz). Problems still ping. `/notify` shows "Live (quiet)" for one-by-one alerts.

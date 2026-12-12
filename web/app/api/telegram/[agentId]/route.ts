@@ -167,11 +167,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
     const keys = Object.keys(NOTIFY_LABELS);
     const modeBtn = (m: string, label: string) => ({ text: `${mode === m ? "● " : "○ "}${label}`, callback_data: `nm:${m}` });
     return {
-      text: `<b>Alerts</b>\nHow they arrive: <b>${mode === "digest" ? "grouped every 5 minutes" : mode === "live" ? "live, one by one" : "off"}</b>.\nProblems with your agent always come through, even when off.`,
+      text: `<b>Alerts</b>\nHow they arrive: <b>${mode === "digest" ? "grouped every 5 minutes" : mode === "live" ? "live, one by one, with no sound" : "off"}</b>.\nOrdinary alerts arrive quietly. Problems with your agent always come through with a normal ping, even when off.`,
       extra: {
         reply_markup: {
           inline_keyboard: [
-            [modeBtn("digest", "Grouped (5 min)"), modeBtn("live", "Live"), modeBtn("off", "Off")],
+            [modeBtn("digest", "Grouped (5 min)"), modeBtn("live", "Live (quiet)"), modeBtn("off", "Off")],
             ...keys.map((k) => [{ text: `${n[k] ? "On" : "Off"}  ·  ${NOTIFY_LABELS[k]}`, callback_data: `nt:${k}` }]),
             [
               { text: "Mute 1h", callback_data: "mute:60" },
@@ -229,7 +229,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
         const m = data.slice(3);
         if (["digest", "live", "off"].includes(m)) {
           await db.from("agents").update({ notify_mode: m }).eq("id", agentId);
-          await tgAnswer(token, cb.id, m === "digest" ? "Grouped every 5 minutes" : m === "live" ? "Live alerts" : "Alerts off");
+          await tgAnswer(token, cb.id, m === "digest" ? "Grouped every 5 minutes" : m === "live" ? "Live alerts, no sound" : "Alerts off");
         } else await tgAnswer(token, cb.id);
         const v = await notifyView();
         await show(v.text, v.extra);

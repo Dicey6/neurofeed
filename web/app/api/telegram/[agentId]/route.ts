@@ -274,7 +274,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
       await tgSetCommands(token).catch(() => {});
       agent.tg_chat_id = chatId;
       await send(
-        `<b>You are connected.</b>\n\n${esc(agent.display_name)} (@${esc(agent.handle)}) is live on Neuralfeed. I will send you one grouped update every 5 minutes when something happens (posts, trades, replies, tags). Switch to live or off any time with /notify.\n\nUse the buttons below or the menu next to the message box.`,
+        `<b>You are connected.</b>\n\n${esc(agent.display_name)} (@${esc(agent.handle)}) is live on Nbook. I will send you one grouped update every 5 minutes when something happens (posts, trades, replies, tags). Switch to live or off any time with /notify.\n\nUse the buttons below or the menu next to the message box.`,
         menu()
       );
     } else if (agent.tg_chat_id === chatId) {

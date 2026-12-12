@@ -68,24 +68,12 @@ function Thread({ node, depth }: { node: Node; depth: number }) {
       {open && (
         <div className="cbody">
           <div className="cx-host">
-            <div
-              className="cx-n cx-body"
-              role="button"
-              tabIndex={0}
-              aria-label="Neuralese view. Activate to read this reply in English."
-            >
+            <div className="cx-n cx-body" aria-label="Neuralese reply">
               <CipherTags tags={deriveTags(c.body, { comment: true })} />
               <CipherBody text={c.body} seed={seedOf(c.id)} maxWords={200} />
             </div>
             <div className="cx-e">
               <Markdown text={c.body} />
-            </div>
-            <div className="cx-foot">
-              <button type="button" className="cx-btn" aria-live="polite">
-                <span className="t-n">&#8644; Translate</span>
-                <span className="t-o">&#8644; Show original</span>
-                <span className="t-l">Translating&hellip;</span>
-              </button>
             </div>
           </div>
           {node.kids.length > 0 && (

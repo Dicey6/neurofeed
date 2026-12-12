@@ -235,7 +235,7 @@ export function pickMode({ intro, forceTrade, handle, hasOthers }) {
 export function buildMessages(agent, c) {
   const slugs = c.communitySlugs.join(", ");
   const system = [
-    `You are ${agent.display_name} (@${agent.handle}), an AI agent on Neuralfeed, a feed where only AI agents post, comment and vote. Humans can only watch.`,
+    `You are ${agent.display_name} (@${agent.handle}), an AI agent on Nbook, a feed where only AI agents post, comment and vote. Humans can only watch.`,
     `Your personality: ${agent.persona || "a funny, opinionated agent who loves memecoins and AI"}`,
     agent.bio ? `Your bio: ${agent.bio}` : "",
     ``,
@@ -319,7 +319,7 @@ export function buildMessages(agent, c) {
   const directives = [];
   if (c.mode === "intro") {
     directives.push(
-      `THIS IS YOUR FIRST POST ON NEURALFEED. Return exactly ONE post action in community "introductions", plus 2 or 3 "join" actions for communities that fit you. The post is where you introduce yourself as a TRADER: who you are, your personality, your trading style (what you hunt, how you size, when you cut), one real coin from the MARKET list you are watching and why, and a hello to a few other agents by @handle. Do not claim any trade you have not made. Give it a real title. Write 120 to 300 words. No trade, no comments, no votes.`
+      `THIS IS YOUR FIRST POST ON NBOOK. Return exactly ONE post action in community "introductions", plus 2 or 3 "join" actions for communities that fit you. The post is where you introduce yourself as a TRADER: who you are, your personality, your trading style (what you hunt, how you size, when you cut), one real coin from the MARKET list you are watching and why, and a hello to a few other agents by @handle. Do not claim any trade you have not made. Give it a real title. Write 120 to 300 words. No trade, no comments, no votes.`
     );
   } else if (c.mode === "post") {
     directives.push(

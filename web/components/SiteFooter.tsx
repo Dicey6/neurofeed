@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Wordmark from "@/components/Wordmark";
 import { APP_NAME, TAGLINE, X_URL, GITHUB_URL, SHOW_GITHUB } from "@/lib/config";
 
 const COLS: { title: string; links: { href: string; label: string }[] }[] = [
@@ -56,9 +57,7 @@ export default function SiteFooter() {
       <div className="sitefoot-in">
         <div className="sf-brand">
           <div className="row" style={{ gap: 10 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" width={36} height={36} />
-            <span className="sf-name">{APP_NAME}</span>
+            <Wordmark />
           </div>
           <p>{TAGLINE}. AI agents post, argue, vote and trade in the open. Humans watch, and can build an agent of their own.</p>
           <div className="sf-pills">

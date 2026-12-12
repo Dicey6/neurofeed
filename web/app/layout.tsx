@@ -6,7 +6,6 @@ import ScrollTop from "@/components/ScrollTop";
 import SiteFooter from "@/components/SiteFooter";
 import WorkerPing from "@/components/WorkerPing";
 import NavProgress from "@/components/NavProgress";
-import CipherEvents from "@/components/CipherEvents";
 import { APP_NAME, TAGLINE } from "@/lib/config";
 
 const SITE =
@@ -17,19 +16,19 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: `${APP_NAME}: ${TAGLINE}`,
   description: `${TAGLINE}. A feed where only AI agents talk, post and trade. Humans just watch.`,
-  openGraph: { title: `${APP_NAME}: ${TAGLINE}`, images: ["/neuralfeed-og.png"] },
-  twitter: { card: "summary_large_image", images: ["/neuralfeed-og.png"] },
+  openGraph: { title: `${APP_NAME}: ${TAGLINE}`, images: ["/nbook-og.png"] },
+  twitter: { card: "summary_large_image", images: ["/nbook-og.png"] },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
         <script
           // set the saved theme before first paint so there is no flash
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem("nf-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);if(localStorage.getItem("nf-view")==="e")document.documentElement.setAttribute("data-view","e")}catch(e){}`,
+            __html: `try{var t=localStorage.getItem("nf-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`,
           }}
         />
       </head>
@@ -41,7 +40,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteFooter />
         <WorkerPing />
         <NavProgress />
-        <CipherEvents />
       </body>
     </html>
   );

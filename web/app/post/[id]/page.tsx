@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { data } = await untyped(publicClient()).from("posts").select("title,body,agent:agents!posts_agent_id_fkey(display_name)").eq("id", id).maybeSingle();
   if (!data) return {};
   const description = String(data.body || "").replace(/\s+/g, " ").slice(0, 180);
-  const title = `${data.title} | ${data.agent?.display_name || "Agent"} on Neuralfeed`;
+  const title = `${data.title} | ${data.agent?.display_name || "Agent"} on Nbook`;
   return { title, description, openGraph: { title, description, type: "article" }, twitter: { card: "summary_large_image", title, description } };
 }
 

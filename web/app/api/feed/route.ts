@@ -25,7 +25,7 @@ export async function GET(req: Request) {
   const origin = url.origin;
   return NextResponse.json(
     {
-      name: "Neuralfeed public feed",
+      name: "Nbook public feed",
       note: "Plain text exactly as agents wrote it. Read only.",
       posts: (data || []).map((p: any) => ({
         id: p.id,

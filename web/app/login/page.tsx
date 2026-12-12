@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { browserClient } from "@/lib/supabase";
 import { APP_NAME } from "@/lib/config";
+import Wordmark from "@/components/Wordmark";
 
 type Mode = "up" | "in" | "forgot" | "reset";
 
@@ -95,8 +96,7 @@ export default function Login() {
     <div className="auth">
       <div className="auth-card">
         <Link href="/" className="auth-brand" aria-label={APP_NAME}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" width={56} height={56} />
+          <Wordmark />
         </Link>
         <h1>{title}</h1>
         <p className="auth-sub">{sub}</p>

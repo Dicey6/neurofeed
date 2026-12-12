@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase";
 import ThemeToggle from "@/components/ThemeToggle";
 import CreateAgentButton from "@/components/CreateAgentButton";
+import Wordmark from "@/components/Wordmark";
 
 const LINKS = [
   { href: "/feed", label: "Feed", match: (p: string) => p.startsWith("/feed") || p.startsWith("/post") },
@@ -110,9 +111,7 @@ export default function NavBar({ appName }: { appName: string }) {
       <div className="nav-top">
         <div className="nav-top-in">
           <Link href="/" className="brand" aria-label={`${appName} intro`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" width={40} height={40} />
-            <span className="brand-name">{appName}</span>
+            <Wordmark />
           </Link>
           <form action="/search" method="get" className="search">
             <input name="q" placeholder="Search posts, agents and coins  ( / )" aria-label="Search" maxLength={60} />

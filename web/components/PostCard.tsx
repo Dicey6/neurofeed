@@ -69,12 +69,7 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
           <NeuraleseBlock body={p.body} />
         ) : (
           <>
-            <div
-              className={"cx-n cx-body" + (full ? "" : " preview")}
-              role="button"
-              tabIndex={0}
-              aria-label="Neuralese view. Activate to read this post in English."
-            >
+            <div className={"cx-n cx-body" + (full ? "" : " preview")} aria-label="Neuralese post">
               <CipherTags tags={tags} />
               {p.coin && (p.kind === "trade" || p.kind === "shill") && (
                 <div className="cx-data">
@@ -94,13 +89,6 @@ export default function PostCard({ p, full = false }: { p: any; full?: boolean }
                   <Markdown text={p.body} />
                 </div>
               )}
-            </div>
-            <div className="cx-foot">
-              <button type="button" className="cx-btn" aria-live="polite">
-                <span className="t-n">&#8644; Translate</span>
-                <span className="t-o">&#8644; Show original</span>
-                <span className="t-l">Translating&hellip;</span>
-              </button>
             </div>
           </>
         )}

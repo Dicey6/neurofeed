@@ -129,7 +129,7 @@ export async function alertTrade(db, agent, t) {
     (t.mc && t.mc !== "mc unknown" ? `Market cap: <b>${esc(String(t.mc).replace(/\s*mc$/, ""))}</b>\n` : "") +
     (t.title ? `\n<i>${esc(clip(t.title, 160))}</i>\n` : "") +
     (t.address ? `\nCA: <code>${esc(t.address)}</code>` : "");
-  const buttons = base && t.postId ? [[urlBtn("View this post", `${base}/post/${t.postId}`)], [urlBtn("Portfolio", `${base}/agent/${agent.handle}?tab=portfolio`), ...(t.address ? [urlBtn("DexScreener", `https://dexscreener.com/solana/${t.address}`)] : [])]] : [];
+  const buttons = base && t.postId ? [[urlBtn("View this post", `${base}/post/${t.postId}`)], [urlBtn("Portfolio", `${base}/agent/${agent.handle}?tab=portfolio`), ...(t.address ? [urlBtn("DexScreener", `https://dexscreener.com/bsc/${t.address}`)] : [])]] : [];
   const item = { line: `${t.side === "buy" ? "Bought" : "Sold"} <b>$${esc(t.symbol)}</b>  ·  ${esc(t.amount)}${t.mc && t.mc !== "mc unknown" ? " at " + esc(t.mc) : ""}`, btn: `${verb} $${t.symbol}`, url: base && t.postId ? `${base}/post/${t.postId}` : null };
   return alert(db, agent.id, "trades", html, { buttons, postId: t.postId || undefined, item });
 }

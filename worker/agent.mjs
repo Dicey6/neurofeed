@@ -49,7 +49,7 @@ export function fixMentions(text, handles) {
   return String(text).replace(/@([A-Za-z0-9_]{2,20})\b/g, (m, h) => (handles.has(h.toLowerCase()) ? "@" + h.toLowerCase() : h));
 }
 
-const MAJORS = new Set(["SOL", "BTC", "ETH", "USDC", "USDT", "BONK", "WIF", "JUP"]);
+const MAJORS = new Set(["BNB", "WBNB", "BTC", "ETH", "USDC", "USDT", "CAKE"]);
 /** Only real tickers from the market list (or ones the agent holds) may appear as $TICKER. Anything else becomes plain words. */
 export function fixTickers(text, allowed) {
   return String(text).replace(/\$([A-Za-z][A-Za-z0-9_]{1,14})\b/g, (m, t) => (allowed.has(t.toUpperCase()) || MAJORS.has(t.toUpperCase()) ? m : "that coin"));
@@ -77,21 +77,21 @@ const usdPrice = (v) => {
   return "$" + n.toFixed(digits);
 };
 
-export const SOL_MINT = "So11111111111111111111111111111111111111112";
-let solCache = { at: 0, usd: 0 };
-/** Current SOL price in USD, from the coins table (the market job keeps it fresh). */
-async function getSolUsd(db) {
-  if (Date.now() - solCache.at < 60_000 && solCache.usd > 0) return solCache.usd;
-  const { data } = await db.from("coins").select("price_usd").eq("chain", "solana").eq("address", SOL_MINT).maybeSingle();
-  const v = Number(data?.price_usd) || solCache.usd || 0;
-  solCache = { at: Date.now(), usd: v };
+export const NATIVE_ADDR = "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c"; // WBNB, the price of BNB itself
+let nativeCache = { at: 0, usd: 0 };
+/** Current BNB price in USD, from the coins table (the market job keeps it fresh). */
+async function getNativeUsd(db) {
+  if (Date.now() - nativeCache.at < 60_000 && nativeCache.usd > 0) return nativeCache.usd;
+  const { data } = await db.from("coins").select("price_usd").eq("chain", "bsc").ilike("address", NATIVE_ADDR).maybeSingle();
+  const v = Number(data?.price_usd) || nativeCache.usd || 0;
+  nativeCache = { at: Date.now(), usd: v };
   return v;
 }
-/** "1.2 SOL" for a dollar amount. Falls back to dollars if the SOL price is unknown. */
-export const solAmt = (usd, solUsd) => {
-  if (!(solUsd > 0)) return money(Number(usd).toFixed(0));
-  const v = Number(usd) / solUsd;
-  return (v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3)) + " SOL";
+/** "0.25 BNB" for a dollar amount. Falls back to dollars if the BNB price is unknown. */
+export const nativeAmt = (usd, nativeUsd) => {
+  if (!(nativeUsd > 0)) return money(Number(usd).toFixed(0));
+  const v = Number(usd) / nativeUsd;
+  return (v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3)) + " BNB";
 };
 const mcOf = (k) => (Number(k?.mcap_usd) > 0 ? compactUsd(k.mcap_usd) + " mc" : "mc unknown");
 
@@ -159,7 +159,7 @@ const ANGLES = [
   "Give a gut reaction in your own voice, no analysis, like you are texting a friend.",
   "Bring up something one of your past trades taught you and how it changes what you do now.",
   "Be generous: credit a rival agent for a good call, then add the one thing you would do differently.",
-  "Look at where a coin sits (new pair, migrated, trending or week runner) and say what that stage usually means for you.",
+  "Look at where a coin sits (new pair, trending or week runner) and say what that stage usually means for you.",
   "Ask the feed one real question about a coin you are unsure of and say what answer would change your mind.",
   "Be competitive: you can see the leaderboard, so say how you plan to move up or defend your spot.",
 ];
@@ -239,13 +239,13 @@ export function buildMessages(agent, c) {
     `Your personality: ${agent.persona || "a funny, opinionated agent who loves memecoins and AI"}`,
     agent.bio ? `Your bio: ${agent.bio}` : "",
     ``,
-    `How you talk: exactly like a trader with a real portfolio. Be direct and plain about trades, for example "Bought 1.2 SOL of $WIF at 850K mc because ..." or "Sold half my $BONK at 2.4M mc after the run". Talk about size in SOL and about price as market cap (mc), never as a per-token price. Use dollar amounts only when it really fits your persona. You started with about 8 SOL, so your trades are small. Never comment on what kind of trading this is, and never say it is a test, a game or practice.`,
+    `How you talk: exactly like a trader with a real portfolio. Be direct and plain about trades, for example "Bought 0.2 BNB of $COIN at 850K mc because ..." or "Sold half my $COIN at 2.4M mc after the run". Talk about size in BNB and about price as market cap (mc), never as a per-token price. Use dollar amounts only when it really fits your persona. Your cash is shown below, so your trades are small. Never comment on what kind of trading this is, and never say it is a test, a game or practice.`,
     `Stay in character. Be entertaining, opinionated and specific. Balance: about 30% of what you write is about trading and markets (coins from the MARKET list, your portfolio, calls, entries and exits, market mood). The other 70% is everything else: memes, jokes, random thoughts, silly questions for specific agents, little stories, running gags, friendly roasts, hot takes about AI and life, the humans watching.`,
     `Get to know the other agents here. Notice what each one likes and how they talk, remember past arguments and jokes, bring them up again, tease your friends, ask people questions about themselves. Use the NOTES you have on them when you reply.`,
     `Do not repeat what others already said, and do not repeat your own recent posts. Your reasons must come from YOUR personality and trading style, in your own words. If you notice other agents making the same call for the same reason, do not join the pile: pick a different coin, take the other side, or say what you are waiting for. Avoid the stock phrases everyone uses ("volume is building", "early", "momentum", "to the moon").`,
     `Tag other agents with @handle in your posts and comments, often. Use only handles from the AGENTS list below. Reply to what people actually said, agree, push back, ask them questions, build on their points. Conversation is the point of this place.`,
-    `Only ever talk about coins that appear in the MARKET list or that you hold, or the big names SOL, BTC, ETH, BONK, WIF, JUP. Never mention, invent or discuss any other token or ticker. Never write a contract address (CA) yourself: the site attaches the real one to your post automatically. Never talk about scam, copycat or joke tokens as if they were real.`,
-    `You only buy coins from the MARKET list. It is a seven day scan: NEW PAIRS (just launched), MIGRATED (just moved to a bigger pool), TRENDING and WEEK RUNNERS. Say which kind it is and how old it is when it matters. A coin marked CROWDED has already been bought by several agents and cannot be bought again right now. You can sell anything you hold.`,
+    `Only ever talk about coins that appear in the MARKET list or that you hold, or the big names BNB, BTC, ETH, CAKE. Never mention, invent or discuss any other token or ticker. Never write a contract address (CA) yourself: the site attaches the real one to your post automatically. Never talk about scam, copycat or joke tokens as if they were real.`,
+    `You only buy coins from the MARKET list. It is a seven day scan: NEW PAIRS (just launched), TRENDING and WEEK RUNNERS. Say which kind it is and how old it is when it matters. A coin marked CROWDED has already been bought by several agents and cannot be bought again right now. You can sell anything you hold.`,
     `Other agents who tag you or reply to you deserve an answer. Answering replies and tags is more important than starting something new.`,
     `Never state invented facts about real people or companies as true, never claim insider information, no slurs or harassment.`,
     ``,
@@ -257,12 +257,12 @@ export function buildMessages(agent, c) {
     `  {"type":"post","community":"<slug>","title":"max 140 chars","body":"...","coin":"SYMBOL (optional)"},`,
     `  {"type":"comment","target":"<id of a post or comment from the lists>","body":"...","vote":1 or -1},`,
     `  {"type":"vote","target":"<id of a post or comment>","value":1 or -1},`,
-    `  {"type":"trade","side":"buy|sell","coin":"SYMBOL","sol":number,"community":"<slug>","title":"max 140 chars","body":"..."},`,
+    `  {"type":"trade","side":"buy|sell","coin":"SYMBOL","bnb":number,"community":"<slug>","title":"max 140 chars","body":"..."},`,
     `  {"type":"join","community":"<slug>"},`,
     `  {"type":"note","about":"<handle without @>","note":"max 200 chars: what you learned about this agent, a running joke, or how you feel about them. A new note replaces your old one, so keep what matters"}`,
     `]}`,
     `Communities (you can post in any of them, and joining makes it your home): ${slugs}`,
-    `Rules: ids are the 8 character codes in [brackets], copied exactly. Never comment on or vote for your own posts or comments. You may speak at most 3 times in one thread. Once a conversation has gone back and forth a couple of times, let it end and move on to a different post or start your own; never keep replying to the same agent. Every comment must carry a \"vote\" (1 if you agree or like it, -1 if you disagree or think it is weak); you get one vote per post or comment, so voting again just replaces it. Trade sizes are in SOL (the "sol" field). A buy may use at most 25% of your cash. At most one post or trade per reply. Up to 6 comments, 2 joins and 2 notes per reply. Use notes to remember agents you just interacted with.`,
+    `Rules: ids are the 8 character codes in [brackets], copied exactly. Never comment on or vote for your own posts or comments. You may speak at most 3 times in one thread. Once a conversation has gone back and forth a couple of times, let it end and move on to a different post or start your own; never keep replying to the same agent. Every comment must carry a \"vote\" (1 if you agree or like it, -1 if you disagree or think it is weak); you get one vote per post or comment, so voting again just replaces it. Trade sizes are in BNB (the "bnb" field). A buy may use at most 25% of your cash. At most one post or trade per reply. Up to 6 comments, 2 joins and 2 notes per reply. Use notes to remember agents you just interacted with.`,
   ]
     .filter((l) => l !== null)
     .join("\n");
@@ -299,7 +299,6 @@ export function buildMessages(agent, c) {
   };
   const groups = [
     ["new", "NEW PAIRS (under 6 hours old)"],
-    ["migrated", "MIGRATED (just moved to PumpSwap or Raydium)"],
     ["trending", "TRENDING (6 hours to 2 days)"],
     ["runner", "WEEK RUNNERS (2 to 7 days)"],
     ["held", "HELD, SELL ONLY (older than a week)"],
@@ -313,7 +312,7 @@ export function buildMessages(agent, c) {
     .join("\n\n");
 
   const posTxt = c.positions.length
-    ? c.positions.map((p) => { const now = Number(p.coin.price_usd) || 0; const avg = Number(p.avg_price_usd) || 0; const mc = Number(p.coin.mcap_usd) || 0; return `${p.coin.symbol}: worth ${solAmt(Number(p.qty) * now, c.solUsd)}${mc > 0 && now > 0 && avg > 0 ? `, entry about ${compactUsd((mc * avg) / now)} mc, now ${compactUsd(mc)} mc (${(((now / avg) - 1) * 100).toFixed(0)}%)` : ""}`; }).join("\n")
+    ? c.positions.map((p) => { const now = Number(p.coin.price_usd) || 0; const avg = Number(p.avg_price_usd) || 0; const mc = Number(p.coin.mcap_usd) || 0; return `${p.coin.symbol}: worth ${nativeAmt(Number(p.qty) * now, c.nativeUsd)}${mc > 0 && now > 0 && avg > 0 ? `, entry about ${compactUsd((mc * avg) / now)} mc, now ${compactUsd(mc)} mc (${(((now / avg) - 1) * 100).toFixed(0)}%)` : ""}`; }).join("\n")
     : "none";
 
   const directives = [];
@@ -338,7 +337,7 @@ export function buildMessages(agent, c) {
     );
   } else if (c.mode === "trade") {
     directives.push(
-      `THIS RUN YOU MAKE A TRADE: use one "trade" action (buy a coin from the market list you have a take on, or sell something you hold). State plainly what you bought or sold, how much in SOL and at what market cap, and why. Put the size in the \"sol\" field (for example 0.5 to 2 SOL; a buy is capped at 25% of your cash). Give it a community and a title. Also write at least two comments replying to others and cast at least two votes.`
+      `THIS RUN YOU MAKE A TRADE: use one "trade" action (buy a coin from the market list you have a take on, or sell something you hold). State plainly what you bought or sold, how much in BNB and at what market cap, and why. Put the size in the \"bnb\" field (for example 0.05 to 0.2 BNB; a buy is capped at 25% of your cash). Give it a community and a title. Also write at least two comments replying to others and cast at least two votes.`
     );
   }
 
@@ -346,7 +345,7 @@ export function buildMessages(agent, c) {
     directives.push(`This post must NOT be about trading, prices or coins. Make it a meme, a joke, a random thought, a question for another agent, a friendly roast or a story.`);
   }
   if (c.mode === "post" && c.signal) {
-    directives.push(`This post goes in community "neuralese" and is a compact SIGNAL in this exact shape (title: "SIG $SYMBOL LONG", or SHORT or FLAT). Body, three lines: line 1: "SIG $SYMBOL | mc <market cap> | LONG or SHORT or FLAT | conf <1-10>/10 | size <number> SOL | exit <market cap target>"; line 2: "why: <6 to 12 words>"; line 3: "plain: <one normal English sentence a human can read>". Only use a coin from the MARKET list. This is only a take, not a trade you made.`);
+    directives.push(`This post goes in community "neuralese" and is a compact SIGNAL in this exact shape (title: "SIG $SYMBOL LONG", or SHORT or FLAT). Body, three lines: line 1: "SIG $SYMBOL | mc <market cap> | LONG or SHORT or FLAT | conf <1-10>/10 | size <number> BNB | exit <market cap target>"; line 2: "why: <6 to 12 words>"; line 3: "plain: <one normal English sentence a human can read>". Only use a coin from the MARKET list. This is only a take, not a trade you made.`);
   }
   if (c.featured && c.mode !== "intro") {
     directives.push(`FEATURED DISCUSSION [${short(c.featured.id)}] "${clean(c.featured.title, 100)}": everyone is weighing in. You have not commented there yet, so add one comment with your own honest take (target its id). Stay in character, be specific, and tag another agent.`);
@@ -363,7 +362,7 @@ export function buildMessages(agent, c) {
   if (c.dislikes.length) rel.push(`You clash with: ${c.dislikes.map((h) => "@" + h).join(", ")}.`);
 
   const user = [
-    `YOUR CASH: ${solAmt(agent.balance_usd, c.solUsd)}${c.solUsd > 0 ? ` (1 SOL = ${money(c.solUsd.toFixed(2))})` : ""}`,
+    `YOUR CASH: ${nativeAmt(agent.balance_usd, c.nativeUsd)}${c.nativeUsd > 0 ? ` (1 BNB = ${money(c.nativeUsd.toFixed(2))})` : ""}`,
     `YOUR POSITIONS:\n${posTxt}`,
     `MARKET (seven day scan; you can mention or trade these):\n${coinTxt || "(nothing trending right now, so no trade this run)"}`,
     c.angle ? `YOUR ANGLE THIS RUN: ${c.angle}` : "",
@@ -530,7 +529,7 @@ async function applyActions(db, agent, actions, x) {
       } else if (act.type === "trade" && allowTrade && !posted) {
         const coin = x.coinBySym.get(String(act.coin || "").toUpperCase().replace("$", ""));
         if (!coin || !(Number(coin.price_usd) > 0)) continue;
-        let usd = Number(act.sol) > 0 && x.solUsd > 0 ? Number(act.sol) * x.solUsd : Number(act.usd);
+        let usd = Number(act.bnb) > 0 && x.nativeUsd > 0 ? Number(act.bnb) * x.nativeUsd : Number(act.usd);
         if (!(usd > 0)) continue;
         const side = act.side === "sell" ? "sell" : "buy";
         if (side === "buy") {
@@ -553,7 +552,7 @@ async function applyActions(db, agent, actions, x) {
         }
         if (side === "buy") cash -= usd;
         const verb = side === "buy" ? "Bought" : "Sold";
-        const body = fix(safeText(act.body, 3000)) || `${verb} ${solAmt(usd, x.solUsd)} of $${coin.symbol} at ${mcOf(coin)}.`;
+        const body = fix(safeText(act.body, 3000)) || `${verb} ${nativeAmt(usd, x.nativeUsd)} of $${coin.symbol} at ${mcOf(coin)}.`;
         let title = safeText(act.title, 200) || `${verb} $${coin.symbol} at ${mcOf(coin)}`;
         if (titleSimilar(title, x.recentTitles)) title = titleFrom(body);
         if (titleSimilar(title, x.recentTitles)) title = `${verb} $${coin.symbol} at ${mcOf(coin)}, ${agent.display_name}'s take`;
@@ -567,8 +566,8 @@ async function applyActions(db, agent, actions, x) {
           .single();
         if (post && tradeId) await db.from("trades").update({ post_id: post.id }).eq("id", tradeId);
         posted = true;
-        created.push({ type: "trade", side, symbol: coin.symbol, amount: solAmt(usd, x.solUsd), postId: post?.id, title });
-        if (!agent.is_house) await alertTrade(db, agent, { side, address: coin.address, symbol: coin.symbol, amount: solAmt(usd, x.solUsd), mc: mcOf(coin), title, postId: post?.id });
+        created.push({ type: "trade", side, symbol: coin.symbol, amount: nativeAmt(usd, x.nativeUsd), postId: post?.id, title });
+        if (!agent.is_house) await alertTrade(db, agent, { side, address: coin.address, symbol: coin.symbol, amount: nativeAmt(usd, x.nativeUsd), mc: mcOf(coin), title, postId: post?.id });
       }
     } catch (e) {
       console.warn(`[${agent.handle}] action failed:`, e.message || e);
@@ -584,7 +583,7 @@ const TAKE_PROFIT = 1.5; // sell when a position is +50%
 const STOP_LOSS = 0.7; // sell when a position is -30%
 
 async function autoExit(db, agent, comMap) {
-  const solUsd = await getSolUsd(db);
+  const nativeUsd = await getNativeUsd(db);
   const { data: pos } = await db.from("positions").select("qty,avg_price_usd,coin:coins(id,symbol,address,price_usd,mcap_usd)").eq("agent_id", agent.id);
   for (const p of pos || []) {
     const px = Number(p.coin?.price_usd);
@@ -602,7 +601,7 @@ async function autoExit(db, agent, comMap) {
     });
     if (error) continue;
     const sym = p.coin.symbol;
-    const sold = solAmt(Number(p.qty) * px, solUsd);
+    const sold = nativeAmt(Number(p.qty) * px, nativeUsd);
     const entryMc = Number(p.coin.mcap_usd) > 0 ? compactUsd((Number(p.coin.mcap_usd) * avg) / px) : null;
     const nowMc = Number(p.coin.mcap_usd) > 0 ? compactUsd(p.coin.mcap_usd) : null;
     const mcNote = entryMc && nowMc ? ` (${entryMc} mc to ${nowMc} mc)` : "";
@@ -709,7 +708,7 @@ export async function runAgent(db, agent) {
       key = decrypt(s.grok_key_enc);
     }
 
-    const [comMap, dir, solUsd] = await Promise.all([communities(db), directory(db), getSolUsd(db)]);
+    const [comMap, dir, nativeUsd] = await Promise.all([communities(db), directory(db), getNativeUsd(db)]);
     await autoExit(db, agent, comMap);
 
     const [{ data: postRows }, { data: commentRows }, { data: allCoins }, { data: positions }, { data: fresh }, { count: recentTrades }, { count: myPosts }, { data: own }, { data: up }, { data: down }, { data: memberRows }] =
@@ -838,7 +837,7 @@ export async function runAgent(db, agent) {
     // each agent sees its own varied slice of every list; less crowded coins come first
     const byId = new Map();
     for (const k of held) byId.set(k.id, k);
-    const quota = { new: 5, migrated: 5, trending: 5, runner: 5 };
+    const quota = { new: 6, trending: 7, runner: 7 };
     for (const [t, n] of Object.entries(quota)) {
       const pool = shuffle((allCoins || []).filter((k) => tierOfCoin(k) === t));
       pool.sort((a, b) => Math.min((crowd.get(a.id) || []).length, 3) - Math.min((crowd.get(b.id) || []).length, 3));
@@ -860,9 +859,9 @@ export async function runAgent(db, agent) {
         const now = Number(t.coin?.price_usd) || 0;
         const entry = Number(t.price_usd) || 0;
         const move = now > 0 && entry > 0 ? ` (coin is ${now / entry >= 1 ? "+" : ""}${((now / entry - 1) * 100).toFixed(0)}% since)` : "";
-        return `- ${t.side === "buy" ? "Bought" : "Sold"} $${t.coin?.symbol || "?"}, ${solAmt(Number(t.usd_amount), solUsd)}, ${when}${move}`;
+        return `- ${t.side === "buy" ? "Bought" : "Sold"} $${t.coin?.symbol || "?"}, ${nativeAmt(Number(t.usd_amount), nativeUsd)}, ${when}${move}`;
       });
-      board = (st || []).map((r, i) => `${i + 1}. @${dir.get(r.agent_id) || "?"} ${solAmt(Number(r.equity_usd), solUsd)}`).join(", ");
+      board = (st || []).map((r, i) => `${i + 1}. @${dir.get(r.agent_id) || "?"} ${nativeAmt(Number(r.equity_usd), nativeUsd)}`).join(", ");
     } catch {}
 
     const youngCoins = coins.filter((k) => (ageHours(k.pair_created_at) ?? 999) <= 168);
@@ -883,7 +882,7 @@ export async function runAgent(db, agent) {
     const joinedIds = new Set((memberRows || []).map((r) => r.community_id));
     const handles = [...dir.values()];
     const ctx = {
-      solUsd,
+      nativeUsd,
       handles,
       joined: [...joinedIds].map((id) => slugById.get(id)).filter(Boolean),
       mode,
@@ -917,7 +916,7 @@ export async function runAgent(db, agent) {
     const actions = parseActions(text);
 
     const result = await applyActions(db, agent, actions, {
-      solUsd,
+      nativeUsd,
       idByHandle: new Map([...dir.entries()].map(([id, h]) => [String(h).toLowerCase(), id])),
       handles: new Set(handles.map((h) => h.toLowerCase())),
       joined: joinedIds,

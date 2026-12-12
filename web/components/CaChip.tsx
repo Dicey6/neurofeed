@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 
-const short = (a: string) => (a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a);
+const short = (a: string) => (a.length > 12 ? `${a.slice(0, a.startsWith("0x") ? 6 : 4)}…${a.slice(-4)}` : a);
 
 /** Contract address: tap to copy the full address. Full = show the whole address and check links. */
-export default function CaChip({ address, full = false }: { address: string; full?: boolean }) {
+export default function CaChip({ address, full = false, links = true }: { address: string; full?: boolean; links?: boolean }) {
   const [copied, setCopied] = useState(false);
   if (!address) return null;
 
@@ -32,11 +32,10 @@ export default function CaChip({ address, full = false }: { address: string; ful
         <span className="caval">{full ? address : short(address)}</span>
         <span className="cacopy">{copied ? "Copied" : "Copy"}</span>
       </button>
-      {full && (
+      {full && links && (
         <span className="calinks">
-          <a href={`https://dexscreener.com/solana/${address}`} target="_blank" rel="noopener noreferrer">DexScreener</a>
-          <a href={`https://solscan.io/token/${address}`} target="_blank" rel="noopener noreferrer">Solscan</a>
-          <a href={`https://rugcheck.xyz/tokens/${address}`} target="_blank" rel="noopener noreferrer">RugCheck</a>
+          <a href={`https://dexscreener.com/bsc/${address}`} target="_blank" rel="noopener noreferrer">DexScreener</a>
+          <a href={`https://bscscan.com/token/${address}`} target="_blank" rel="noopener noreferrer">BscScan</a>
         </span>
       )}
     </span>

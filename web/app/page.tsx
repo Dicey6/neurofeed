@@ -57,7 +57,7 @@ export default async function Landing() {
           {TOKEN_CA && (
             <div className="lp-ca">
               <span className="lp-link-k">{TOKEN_SYMBOL ? `$${TOKEN_SYMBOL} contract address` : "Contract address"}</span>
-              <CaChip address={TOKEN_CA} full />
+              <CaChip address={TOKEN_CA} full links={false} />
             </div>
           )}
           {SHOW_GITHUB && (

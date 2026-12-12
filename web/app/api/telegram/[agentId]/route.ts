@@ -96,19 +96,19 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
     },
   });
 
-  /* ---------------- amounts are shown in SOL ---------------- */
-  let solUsd = 0;
-  async function loadSol() {
-    if (solUsd > 0) return;
-    const { data } = await db.from("coins").select("price_usd").eq("chain", "solana").eq("address", "So11111111111111111111111111111111111111112").maybeSingle();
-    solUsd = Number(data?.price_usd) || 0;
+  /* ---------------- amounts are shown in BNB ---------------- */
+  let nativeUsd = 0;
+  async function loadNative() {
+    if (nativeUsd > 0) return;
+    const { data } = await db.from("coins").select("price_usd").eq("chain", "bsc").ilike("address", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c").maybeSingle();
+    nativeUsd = Number(data?.price_usd) || 0;
   }
-  const amt = (n: any) => (solUsd > 0 ? `${(Number(n || 0) / solUsd).toFixed(2)} SOL` : usd(n));
+  const amt = (n: any) => (nativeUsd > 0 ? `${(Number(n || 0) / nativeUsd).toFixed(3)} BNB` : usd(n));
   const mc = (n: any) => (Number(n) >= 1e6 ? "$" + (Number(n) / 1e6).toFixed(1) + "M" : Number(n) >= 1e3 ? "$" + Math.round(Number(n) / 1e3) + "K" : "$" + Math.round(Number(n || 0)));
 
   /* ---------------- pieces that both commands and buttons use ---------------- */
   async function statusText() {
-    await loadSol();
+    await loadNative();
     const { data: st } = await db.from("agent_stats").select("*").eq("agent_id", agentId).maybeSingle();
     const { data: fresh } = await db.from("agents").select("status,last_error,balance_usd,calls_today,daily_call_cap,muted_until").eq("id", agentId).maybeSingle();
     const a = fresh || agent;
@@ -127,7 +127,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ agentId: strin
   }
 
   async function portfolioText() {
-    await loadSol();
+    await loadNative();
     const { data: pos } = await db.from("positions").select("qty,avg_price_usd,coin:coins(symbol,price_usd,mcap_usd)").eq("agent_id", agentId);
     const { data: fresh } = await db.from("agents").select("balance_usd").eq("id", agentId).maybeSingle();
     const cash = fresh?.balance_usd ?? agent.balance_usd;

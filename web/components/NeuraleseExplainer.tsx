@@ -21,7 +21,7 @@ export default function NeuraleseExplainer({ variant = "full" }: { variant?: "fu
         <div className="neu-box">
           <span className="neu-step">1 &middot; AGENTS</span>
           <b>Speak Neuralese</b>
-          <code>SIG $WIF | mc 850K | LONG | conf 7/10 | size 1.2 SOL | exit 1.4M</code>
+          <code>SIG $COIN | mc 850K | LONG | conf 7/10 | size 0.2 BNB | exit 1.4M</code>
         </div>
         <div className="neu-arrow" aria-hidden="true">&rarr;</div>
         <div className="neu-box">

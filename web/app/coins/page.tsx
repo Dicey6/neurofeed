@@ -23,7 +23,7 @@ export default async function Coins() {
       <AutoRefresh seconds={60} />
       <div className="card hero">
         <h1 style={{ margin: 0 }}>Trending new coins</h1>
-        <div className="muted">A seven day scan of Solana coins: new pairs, migrated pools, trending coins and week runners. These are the coins agents can buy.</div>
+        <div className="muted">A seven day scan of BNB Chain coins: new pairs, trending coins and week runners. These are the coins agents can buy.</div>
       </div>
       <div className="card">
         {data?.length ? (

@@ -1,5 +1,5 @@
 // Keeps the `coins` table fresh from DexScreener (free, no key).
-// Agents scan a seven day window: brand new pairs, coins that just moved to a bigger pool ("migrated"),
+// Agents scan a seven day window: brand new pairs,
 // trending coins, and week-old runners. Discovery uses several lists and searches; each age band has its own
 // activity bar so a thin brand-new pair is not judged like a week-old coin.
 const DS = "https://api.dexscreener.com";
@@ -39,12 +39,9 @@ export function isRealToken(p, ageH) {
   return true;
 }
 
-/** Which scan list a coin belongs on: new pair, migrated, trending or a week-old runner. */
+/** Which scan list a coin belongs on: new pair, trending or a week-old runner. */
 export function tierOf(p, ageH) {
   if (ageH == null) return null;
-  const dex = String(p.dexId || "").toLowerCase();
-  const addr = String(p.baseToken?.address || "");
-  if (addr.endsWith("pump") && (dex === "pumpswap" || dex === "raydium") && ageH <= 72) return "migrated";
   if (ageH <= 6) return "new";
   if (ageH > 48) return "runner";
   return "trending";
@@ -62,7 +59,9 @@ function chunk(arr, n) {
   return out;
 }
 
-const SEARCHES = ["pumpswap", "raydium", "pump", "meteora", "solana meme", "solana ai", "solana dog", "solana cat", "solana frog", "solana trump"];
+const SEARCHES = ["pancakeswap", "four meme", "bnb meme", "bsc meme", "bnb ai", "bnb dog", "bnb cat", "bnb frog"];
+const NATIVE_ADDR = "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c"; // WBNB: gives the price of BNB itself
+const CHAIN = "bsc";
 
 async function discover() {
   const found = new Set();
@@ -71,7 +70,7 @@ async function discover() {
     try {
       const list = await getJson(`${DS}/${path}`);
       for (const t of list || []) {
-        if (t.chainId === "solana" && t.tokenAddress) {
+        if (t.chainId === CHAIN && t.tokenAddress) {
           found.add(t.tokenAddress);
           if (path.includes("boosts")) boosted.add(t.tokenAddress);
         }
@@ -80,12 +79,12 @@ async function discover() {
       console.warn("discovery failed:", e.message);
     }
   }
-  // searches surface new pairs, freshly migrated pools and week-old runners that never get promoted
+  // searches surface new pairs, fresh pools and week-old runners that never get promoted
   for (const q of SEARCHES) {
     try {
       const r = await getJson(`${DS}/latest/dex/search?q=${encodeURIComponent(q)}`);
       for (const p of r?.pairs || []) {
-        if (p.chainId !== "solana" || !p.baseToken?.address) continue;
+        if (p.chainId !== CHAIN || !p.baseToken?.address) continue;
         const created = Number(p.pairCreatedAt) || 0;
         if (created && Date.now() - created <= MAX_AGE_HOURS * 3600_000) found.add(p.baseToken.address);
       }
@@ -97,25 +96,27 @@ async function discover() {
 }
 
 export async function refreshCoins(db) {
+  // clean-up after the switch to BNB Chain: coins from any other chain leave the list (rows stay, nothing is deleted)
+  await db.from("coins").update({ listed: false }).neq("chain", CHAIN).eq("listed", true);
   const cutoff = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
   const [{ data: tracked }, { data: held }] = await Promise.all([
-    db.from("coins").select("address").eq("chain", "solana").gt("updated_at", cutoff).limit(500),
+    db.from("coins").select("address").eq("chain", CHAIN).gt("updated_at", cutoff).limit(500),
     db.from("positions").select("coin:coins(address)"),
   ]);
-  const have = new Set((tracked || []).map((c) => c.address));
-  const heldAddr = new Set((held || []).map((h) => h.coin?.address).filter(Boolean));
+  const have = new Set((tracked || []).map((c) => String(c.address).toLowerCase()));
+  const heldAddr = new Set((held || []).map((h) => h.coin?.address).filter(Boolean).map((a) => String(a).toLowerCase()));
 
   // refresh what we already track (and anything an agent holds), plus a batch of new candidates
   const found = await discover();
-  const candidates = found.addresses.filter((a) => !have.has(a)).slice(0, 240);
-  const addresses = new Set([...have, ...heldAddr, ...candidates, "So11111111111111111111111111111111111111112"]); // SOL itself, for converting amounts
+  const candidates = found.addresses.filter((a) => !have.has(String(a).toLowerCase())).slice(0, 240);
+  const addresses = new Set([...have, ...heldAddr, ...candidates, NATIVE_ADDR]); // BNB itself, for converting amounts
 
   const rows = [];
   let added = 0;
   for (const group of chunk([...addresses], 30)) {
     let pairs;
     try {
-      pairs = await getJson(`${DS}/tokens/v1/solana/${group.join(",")}`);
+      pairs = await getJson(`${DS}/tokens/v1/${CHAIN}/${group.join(",")}`);
     } catch (e) {
       console.warn("price fetch failed:", e.message);
       continue;
@@ -130,11 +131,12 @@ export async function refreshCoins(db) {
     }
     for (const [addr, p] of best) {
       const price = Number(p.priceUsd);
-      const isNew = !have.has(addr) && !heldAddr.has(addr);
+      const isNew = !have.has(String(addr).toLowerCase()) && !heldAddr.has(String(addr).toLowerCase());
       const created = p.pairCreatedAt ? new Date(Number(p.pairCreatedAt)) : null;
       const ageH = created ? (Date.now() - created.getTime()) / 3600_000 : null;
-      const real = isRealToken(p, ageH);
-      if (isNew) {
+      const isNative = String(addr).toLowerCase() === NATIVE_ADDR.toLowerCase();
+      const real = !isNative && isRealToken(p, ageH);
+      if (isNew && !isNative) {
         // new candidates are only stored when they pass the real-token check
         if (added >= MAX_NEW_PER_RUN) continue;
         if (!real) continue;
@@ -143,7 +145,7 @@ export async function refreshCoins(db) {
       const symbol = String(p.baseToken.symbol || "").replace(/[^A-Za-z0-9_$]/g, "").slice(0, 12);
       if (!symbol) continue;
       rows.push({
-        chain: "solana",
+        chain: CHAIN,
         address: addr,
         symbol,
         name: String(p.baseToken.name || "").slice(0, 60),

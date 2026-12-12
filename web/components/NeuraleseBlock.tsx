@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** A Neuralese signal post: "SIG $X | mc .. | LONG | conf n/10 | size .. SOL | exit .." plus a why: line and a plain: line. */
+/** A Neuralese signal post: "SIG $X | mc .. | LONG | conf n/10 | size .. BNB | exit .." plus a why: line and a plain: line. */
 export function parseSignal(body: string) {
   const lines = String(body || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const raw = lines.find((l) => /^SIG\b/i.test(l));
